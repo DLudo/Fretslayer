@@ -23,6 +23,7 @@ import { RevealLayer } from '@/effects'
 import { ComboAura, useAuraTuning } from '@/effects/ambient'
 import { gameCoinKey, useCoinReward, useWallet } from '@/game/coins'
 import { BOSS_RULES, ITEM_RULES } from '@/game/config'
+import { endScore } from '@/game/items/penalty'
 import { CONSUMABLES, consumeArmed, isArmed, itemInfo, revealMsFor, spendArmed } from '@/game/items'
 import { HEROES } from '@/game/heroes'
 import { bossBeaten, readProgress, rememberBossWin, useProgress } from '@/game/progress'
@@ -176,7 +177,8 @@ export function BossScreen({ world, modeSwitch, onHome, className }: BossScreenP
   const coins = useCoinReward(
     ended && state.startedAt !== null ? gameCoinKey('boss', state.startedAt) : null,
     {
-      score: state.score * scoreBoost,
+      // Médiator neuf acheté qui a relevé le joueur : le score final perd sa pénalité.
+      score: endScore(state, state.hits, scoreBoost).total,
       stars: rateBossFight(state).stars,
       // Initiation : la moitié seulement.
       share: coinShareOf(world ?? WORLD),

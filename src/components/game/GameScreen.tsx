@@ -28,6 +28,7 @@ import { useGame } from '@/game/engine/useGame'
 import { useTriadRing } from '@/game/engine/useTriadRing'
 import { useGameSounds } from '@/audio'
 import { CONSUMABLES, consumeArmed, isArmed, perksFor, revealMsFor, spendArmed } from '@/game/items'
+import { endScore } from '@/game/items/penalty'
 import {
   answerOf,
   boardPositions,
@@ -206,7 +207,8 @@ export function GameScreen({
   // qui le fait tomber garde la sienne.
   const [guardianLoot, setGuardianLoot] = useState<'first' | 'claimed' | null>(null)
   const coins = useCoinReward(ended ? gameKey : null, {
-    score: state.score * scoreBoost,
+    // Médiator neuf acheté qui a relevé le joueur : le score final perd sa pénalité.
+    score: endScore(state, state.results, scoreBoost).total,
     stars: state.phase === 'won' ? rateGame(state).stars : 0,
     guardian: state.phase === 'won' && guardianLoot === 'first' ? GUARDIAN_RULES.bonusCoins : 0,
     claimed: state.phase === 'won' && guardianLoot === 'claimed',

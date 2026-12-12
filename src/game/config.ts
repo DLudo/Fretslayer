@@ -509,9 +509,17 @@ export const ITEM_RULES = {
    * initial du niveau pour compléter les notes qui manquent (et ses vies
    * rendues). Une fois par partie ; l'annonce fige le temps `introMs`. Contre
    * le boss, au K.O., il se relève avec `bossLifeShare` de sa vie maximale,
-   * sans pause : la partition continue.
+   * sans pause : la partition continue. Acheté, il se paie à la fin : s'il a
+   * relevé le joueur, le score final de la partie ou du combat perd
+   * `boughtScorePenalty` (et ses pièces avec) ; tombé en butin, il ne coûte rien.
    */
-  pick: { price: 30_000, timeShare: 0.5, introMs: 1800, bossLifeShare: 0.5 },
+  pick: {
+    price: 30_000,
+    timeShare: 0.5,
+    introMs: 1800,
+    bossLifeShare: 0.5,
+    boughtScorePenalty: 0.3,
+  },
   /**
    * Cordes neuves, à usage unique : armées à l'achat ou remportées en butin,
    * elles attendent que la partie entre en danger, selon la règle du liseré

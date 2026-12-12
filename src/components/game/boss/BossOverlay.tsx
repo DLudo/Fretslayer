@@ -20,6 +20,7 @@ import { ActiveItems } from '@/components/inventory/ActiveItems'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import type { CoinReceipt } from '@/game/coins'
+import { endScore } from '@/game/items/penalty'
 import { BOSS_RULES } from '@/game/config'
 import { rateBossFight, type BossJudgement, type BossState } from '@/game/boss'
 import { cn } from '@/lib/utils'
@@ -219,6 +220,7 @@ function EndPanel({
   onHome?: () => void
 }) {
   const won = state.phase === 'won'
+  const final = endScore(state, state.hits, scoreBoost)
   return (
     <Panel
       title={won ? 'Boss vaincu !' : 'K.O.'}
@@ -248,7 +250,7 @@ function EndPanel({
         )}
       >
         {won && <RatingStars rating={rateBossFight(state)} />}
-        <ScoreLine score={state.score * scoreBoost} />
+        <ScoreLine score={final.total} penalty={final} />
       </div>
       {coins && (
         <CoinConversion

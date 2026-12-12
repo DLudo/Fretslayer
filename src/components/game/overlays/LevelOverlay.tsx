@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import type { CoinReceipt } from '@/game/coins'
 import { NOTATION } from '@/game/config'
+import { endScore } from '@/game/items/penalty'
 import { levelRules, type LevelRule } from '@/components/game/level-rules'
 import { rateGame } from '@/game/engine/rating'
 import { isUntimed, livesLeft } from '@/game/engine/modifiers'
@@ -248,6 +249,7 @@ function WonPanel({
   const elapsed = playedMs(state)
   const reactionMs = gameReactionMs(state.results)
   const resolution = clockResolutionOf(remainingMs(state, endedAt ?? 0), 'ceil')
+  const final = endScore(state, state.results, scoreBoost)
   return (
     <Panel
       title={'Partie gagnée\u00a0!'}
@@ -288,7 +290,7 @@ function WonPanel({
         )}
       >
         <RatingStars rating={rateGame(state)} />
-        <ScoreLine score={state.score * scoreBoost} />
+        <ScoreLine score={final.total} penalty={final} />
       </div>
       {coins && (
         <CoinConversion
@@ -317,6 +319,7 @@ function LostPanel({ state, coins, scoreBoost, onStart, onHome }: EndPanelProps)
     lastResult?.guess === null && lastResult.bonus !== 'scale' ? lastResult.challenge : null
   // Niveau à vies : la dernière erreur permise a mis fin à la partie avant le temps.
   const outOfLives = livesLeft(state) === 0
+  const final = endScore(state, state.results, scoreBoost)
   return (
     <Panel
       title={outOfLives ? 'Plus de vies' : 'Temps écoulé'}
@@ -333,7 +336,8 @@ function LostPanel({ state, coins, scoreBoost, onStart, onHome }: EndPanelProps)
       }
     >
       <ScoreLine
-        score={state.score * scoreBoost}
+        score={final.total}
+        penalty={final}
         className={missed && !coins ? 'mb-2' : undefined}
       />
       {coins && (

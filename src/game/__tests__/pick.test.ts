@@ -5,8 +5,18 @@ import { ITEM_RULES } from '@/game/config'
 import { livesLeft } from '@/game/engine/modifiers'
 import { gameReducer } from '@/game/engine/reducer'
 import { deadlineAt } from '@/game/engine/selectors'
-import { NO_PERKS, type Challenge, type GameState } from '@/game/engine/types'
-import { buyItem, consumeArmed, isArmed, ownedCount, setArmed, spendArmed } from '@/game/items'
+import { NO_LOOT, NO_PERKS, type Challenge, type GameState } from '@/game/engine/types'
+import {
+  buyItem,
+  consumeArmed,
+  endScore,
+  finalScore,
+  isArmed,
+  ownedCount,
+  revivedByBoughtPick,
+  setArmed,
+  spendArmed,
+} from '@/game/items'
 import type { PitchClass } from '@/game/music/notes'
 
 import { TEST_LEVEL, testState } from './fixtures'
@@ -127,6 +137,58 @@ describe('médiator neuf : moteur', () => {
     const suspended = gameReducer(revived, { type: 'suspend', now: DEADLINE + 500 })
     const back = gameReducer(suspended, { type: 'resume', now: DEADLINE + 10_500 })
     expect(back.revival?.at).toBe(DEADLINE + 10_000)
+  })
+})
+
+describe('médiator neuf : pénalité de l’achat', () => {
+  it('acheté, il retire 30 % du score final, arrondi au point', () => {
+    expect(ITEM_RULES.pick.boughtScorePenalty).toBe(0.3)
+    expect(finalScore(12_000, true)).toEqual({
+      base: 12_000,
+      penaltyShare: 0.3,
+      penalty: 3600,
+      total: 8400,
+    })
+    expect(finalScore(1005, true)).toMatchObject({ penalty: 302, total: 703 })
+    expect(finalScore(0, true)).toMatchObject({ penalty: 0, total: 0 })
+    expect(finalScore(12_000, false)).toMatchObject({ penalty: 0, total: 12_000 })
+  })
+
+  it('activé depuis l’inventaire, il se paie s’il relève le joueur, lampes comprises', () => {
+    const revived = gameReducer(twoRight(started(true)), { type: 'timeUp', now: DEADLINE })
+    expect(revived.revived).toBe(true)
+    expect(revivedByBoughtPick(revived.revived, revived.results)).toBe(true)
+    const base = revived.score * 5
+    expect(endScore(revived, revived.results, 5)).toMatchObject({
+      base,
+      penalty: Math.round(base * 0.3),
+      total: base - Math.round(base * 0.3),
+    })
+  })
+
+  it('resté sans servir, il ne coûte rien', () => {
+    const s = twoRight(started(true))
+    expect(endScore(s, s.results).penalty).toBe(0)
+  })
+
+  it('tombé en butin, il relève le joueur sans rien lui retirer', () => {
+    const loot = { ...NO_LOOT, pool: ['pick' as const] }
+    let s = gameReducer(
+      { ...testState(), level: TEST_LEVEL },
+      {
+        type: 'start',
+        now: 1000,
+        challenge: { ...challenge(1), loot: 'pick' },
+        perks: { ...NO_PERKS, loot },
+      },
+    )
+    s = gameReducer(s, { type: 'guess', pc: s.challenge!.pc, now: 2000 })
+    expect(s.perks.revive).toBe(true)
+    s = gameReducer(s, { type: 'next', challenge: challenge(2), now: 2000 })
+    s = gameReducer(s, { type: 'timeUp', now: DEADLINE })
+    expect(s.revived).toBe(true)
+    expect(revivedByBoughtPick(s.revived, s.results)).toBe(false)
+    expect(endScore(s, s.results)).toMatchObject({ penalty: 0, total: s.score })
   })
 })
 
