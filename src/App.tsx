@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react'
 
 import { GrainOverlay } from '@/effects/GrainOverlay'
 import { ArcadeScreen } from '@/components/arcade'
+import { ChallengesScreen } from '@/components/challenges'
 import { preloadGameBackdrop } from '@/components/game/backdrop'
 import { BossScreen } from '@/components/game/boss'
 import { GameScreen, type NextGame } from '@/components/game/GameScreen'
@@ -14,15 +15,16 @@ import { InventoryScreen } from '@/components/inventory'
 import { PrologueScreen } from '@/components/prologue'
 import { SettingsScreen } from '@/components/settings'
 import { StatsScreen } from '@/components/stats'
-import { WorldScreen, type Celebration } from '@/components/world'
-import { completePrologue, isNewcomer } from '@/game/initiation'
 import {
-  INITIATION,
-  stageIndexOf,
-  WORLD_LEVELS,
-  worldOfLevel,
-  type World,
-} from '@/game/levels/levels'
+  CustomPracticeScreen,
+  LearningBasicsScreen,
+  TrainingCampScreen,
+} from '@/components/training'
+import { WorldScreen, type Celebration } from '@/components/world'
+import { challengeById, type ChallengeId } from '@/game/challenges'
+import { completePrologue, isNewcomer } from '@/game/initiation'
+import { rememberPlayerLevel, type PlayerLevel } from '@/game/training'
+import { stageIndexOf, WORLD_LEVELS, worldOfLevel, type World } from '@/game/levels/levels'
 import {
   bossUnlocked,
   currentWorld,
@@ -49,22 +51,56 @@ const startsInPrologue =
 // `?arcade` / `#arcade` : ouvre directement une partie d'arcade (testeurs).
 const startsInArcade =
   new URLSearchParams(window.location.search).has('arcade') || window.location.hash === '#arcade'
+// `?challenges` / `#challenges` : ouvre directement l'écran des challenges (testeurs).
+const startsInChallenges =
+  new URLSearchParams(window.location.search).has('challenges') ||
+  window.location.hash === '#challenges'
 
 /**
- * Écrans de l'application : accueil, monde (choix du niveau), jeu (classique
- * ou boss), arcade, inventaire, statistiques, réglages.
+ * Écrans de l'application : accueil, monde (choix du niveau), jeu (classique,
+ * boss ou challenge), arcade, challenges (choix du boss), Training camp (son
+ * aiguillage, le Learning basics et Custom practice), inventaire,
+ * statistiques, réglages.
  */
-type Screen = 'home' | 'world' | 'play' | 'arcade' | 'inventory' | 'stats' | 'settings'
+type Screen =
+  | 'home'
+  | 'world'
+  | 'play'
+  | 'arcade'
+  | 'challenges'
+  | 'training'
+  | 'basics'
+  | 'practice'
+  | 'inventory'
+  | 'stats'
+  | 'settings'
 
 const SCREENS: readonly Screen[] = [
   'home',
   'world',
   'play',
   'arcade',
+  'challenges',
+  'training',
+  'basics',
+  'practice',
   'inventory',
   'stats',
   'settings',
 ]
+
+// `?training-camp`, `?learning-basics`, `?custom-practice` (ou `#…`) : ouvrent
+// directement le Training camp, son parcours ou sa séance sur mesure (testeurs).
+const TRAINING_HOOKS: ReadonlyArray<[string, Screen]> = [
+  ['training-camp', 'training'],
+  ['learning-basics', 'basics'],
+  ['custom-practice', 'practice'],
+]
+const startsInTraining =
+  TRAINING_HOOKS.find(
+    ([hook]) =>
+      new URLSearchParams(window.location.search).has(hook) || window.location.hash === `#${hook}`,
+  )?.[1] ?? null
 const isScreen = (value: unknown): value is Screen => SCREENS.includes(value as Screen)
 
 /** Entrée de l'historique : l'écran, et sa profondeur depuis l'accueil (0). */
@@ -122,8 +158,23 @@ const firstSlot = (): Slot =>
   nextSlot(readProgress()) ?? { levelIndex: WORLD_LEVELS.length - 1, game: 0 }
 
 export default function App() {
-  const [screen, go] = useScreen(startsInBoss ? 'play' : startsInArcade ? 'arcade' : 'home')
+  const [screen, go] = useScreen(
+    startsInBoss
+      ? 'play'
+      : startsInArcade
+        ? 'arcade'
+        : startsInChallenges
+          ? 'challenges'
+          : (startsInTraining ?? 'home'),
+  )
   const [boss, setBoss] = useState(startsInBoss)
+  // Challenge combattu (mode boss hors campagne), et dernier choisi à l'écran des challenges.
+  const [challengeId, setChallengeId] = useState<ChallengeId | null>(null)
+  const [pickedChallenge, setPickedChallenge] = useState<ChallengeId | null>(null)
+  const openChallenges = (options?: { up?: boolean; replace?: boolean }) => {
+    setChallengeId(null)
+    go('challenges', options)
+  }
   const [slot, setSlot] = useState<Slot>(firstSlot)
   const progress = useProgress()
   // Monde ouvert à l'écran du monde, et dont on affronte le boss.
@@ -143,12 +194,12 @@ export default function App() {
   const goHome = useCallback(() => go('home'), [go])
   // Décor des parties : chargé et décodé au repos, prêt avant la première partie.
   useEffect(() => preloadGameBackdrop(), [])
-  // Prologue de l'initiation (« Entraînement »), posé par-dessus l'écran en
-  // cours ; achevé ou passé, il s'efface sur l'écran du monde d'initiation. Au
-  // tout premier lancement, il s'ouvre d'emblée, parti du noir : le joueur ne
-  // voit pas l'accueil avant lui.
+  // Prologue de l'initiation, posé par-dessus l'écran en cours ; achevé ou
+  // passé, il demande son niveau au joueur et s'efface sur le Learning basics
+  // (débutant) ou l'accueil (intermédiaire). Au tout premier lancement, il
+  // s'ouvre d'emblée, parti du noir : le joueur ne voit pas l'accueil avant lui.
   const [prologue, setPrologue] = useState<'fade' | 'black' | null>(() =>
-    startsInBoss || startsInArcade
+    startsInBoss || startsInArcade || startsInChallenges || startsInTraining
       ? null
       : startsInPrologue
         ? 'fade'
@@ -157,15 +208,21 @@ export default function App() {
           : null,
   )
   const openPrologue = () => setPrologue('fade')
-  const finishPrologue = () => {
+  const finishPrologue = (level: PlayerLevel) => {
     completePrologue()
-    setWorld(INITIATION)
-    setBrowsed(true)
+    rememberPlayerLevel(level)
     setCelebration(null)
     setBoss(false)
-    if (screen !== 'world') go('world')
+    setChallengeId(null)
+    if (level === 'beginner') {
+      if (screen !== 'basics') go('basics')
+    } else {
+      // Intermédiaire : l'accueil ; « Jouer » ouvrira le monde en cours.
+      go('home')
+    }
     setPrologue(null)
   }
+  const openTraining = () => go('training', { up: screen === 'basics' || screen === 'practice' })
   if (isLab) {
     return (
       <Suspense fallback={null}>
@@ -217,6 +274,7 @@ export default function App() {
     setCelebration(null)
     setProgressBefore(readProgress())
     setBoss(false)
+    setChallengeId(null)
     go('play', options)
   }
   // Le jeu se joue à l'horizontale : en portrait, il invite à tourner l'appareil.
@@ -234,7 +292,8 @@ export default function App() {
               go('world')
             }}
             onArcade={() => go('arcade')}
-            onTraining={openPrologue}
+            onChallenges={() => openChallenges()}
+            onTraining={() => go('training')}
             onInventory={() => go('inventory')}
             onStats={() => go('stats')}
             onSettings={() => go('settings')}
@@ -251,9 +310,11 @@ export default function App() {
             onPlay={(target) => playClassic(target)}
             onBoss={() => {
               keepPage(world, world.stages.length)
+              setChallengeId(null)
               setBoss(true)
               go('play')
             }}
+            onChallenges={() => openChallenges()}
             onPrologue={openPrologue}
             initialPage={pages[world.id]}
             onPageChange={(page) => keepPage(world, page)}
@@ -262,6 +323,32 @@ export default function App() {
         ) : screen === 'arcade' ? (
           // Hors du monde : ni bascule vers le boss, ni « Suivant ».
           <ArcadeScreen leading={<HomeButton onClick={goHome} />} onHome={goHome} />
+        ) : screen === 'challenges' ? (
+          <ChallengesScreen
+            initial={pickedChallenge}
+            onBack={goHome}
+            onSelect={setPickedChallenge}
+            onFight={(id) => {
+              setPickedChallenge(id)
+              setChallengeId(id)
+              setBoss(true)
+              go('play')
+            }}
+          />
+        ) : screen === 'training' ? (
+          <TrainingCampScreen
+            onBack={goHome}
+            onBasics={() => go('basics')}
+            onPractice={() => go('practice')}
+          />
+        ) : screen === 'basics' ? (
+          <LearningBasicsScreen
+            onBack={openTraining}
+            onHome={goHome}
+            onPractice={() => go('practice', { replace: true })}
+          />
+        ) : screen === 'practice' ? (
+          <CustomPracticeScreen onBack={openTraining} onHome={goHome} />
         ) : screen === 'settings' ? (
           <SettingsScreen onBack={goHome} />
         ) : screen === 'inventory' ? (
@@ -272,8 +359,24 @@ export default function App() {
             // Seules les parties classiques nourrissent la carte du manche.
             onPlay={() => playClassic(firstSlot(), { replace: true })}
           />
+        ) : boss && challengeId ? (
+          // Challenge : ni bascule vers le mode classique, ni monde ; la fin ramène aux challenges.
+          <BossScreen
+            key={`challenge-${challengeId}`}
+            challenge={challengeById(challengeId)}
+            modeSwitch={<HomeButton onClick={goHome} />}
+            onHome={goHome}
+            onChallenges={() => openChallenges({ up: true })}
+          />
         ) : boss ? (
-          <BossScreen key={world.id} world={world} modeSwitch={leading} onHome={goHome} />
+          <BossScreen
+            key={world.id}
+            world={world}
+            modeSwitch={leading}
+            onHome={goHome}
+            // Campagne finie : l'écran des challenges prend la place du combat (« retour » ramène au monde).
+            onChallenges={() => openChallenges({ replace: true })}
+          />
         ) : (
           // Un autre niveau remonte l'écran (et son moteur) ; une autre partie du même niveau, non.
           <GameScreen

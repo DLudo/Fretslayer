@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
-import { ArrowRight, Play, RotateCcw } from 'lucide-react'
+import { ArrowRight, Play, RotateCcw, SlidersHorizontal } from 'lucide-react'
 
 import {
   clockResolutionOf,
@@ -47,6 +47,8 @@ export interface LevelOverlayProps {
   onStart: () => void
   /** Retour à l'accueil, proposé à la fin de la partie. */
   onHome?: () => void
+  /** Retour aux réglages de la séance (Custom practice), proposé à la fin de la partie. */
+  onSettings?: () => void
   className?: string
 }
 
@@ -73,6 +75,7 @@ export function LevelOverlay({
   next = null,
   onStart,
   onHome,
+  onSettings,
   className,
 }: LevelOverlayProps): ReactNode {
   const reduceMotion = useReducedMotion()
@@ -118,6 +121,7 @@ export function LevelOverlay({
                   next={next}
                   onStart={onStart}
                   onHome={onHome}
+                  onSettings={onSettings}
                 />
               ) : phase === 'lost' ? (
                 <LostPanel
@@ -126,6 +130,7 @@ export function LevelOverlay({
                   scoreBoost={scoreBoost}
                   onStart={onStart}
                   onHome={onHome}
+                  onSettings={onSettings}
                 />
               ) : (
                 <ReadyPanel
@@ -153,6 +158,17 @@ interface EndPanelProps extends PanelProps {
   coins: CoinReceipt | null
   scoreBoost: number
   onHome?: () => void
+  onSettings?: () => void
+}
+
+/** Retour aux réglages de la séance (Custom practice), parmi les actions d'un écran de fin. */
+function SettingsAction({ onSettings }: { onSettings: () => void }) {
+  return (
+    <Button variant="outline" className="w-full" onClick={blurThen(onSettings)}>
+      <SlidersHorizontal />
+      Modifier la séance
+    </Button>
+  )
 }
 
 /** Conversion en pièces : après les étoiles sur une victoire, d'emblée sinon (s). */
@@ -242,6 +258,7 @@ function WonPanel({
   next,
   onStart,
   onHome,
+  onSettings,
 }: EndPanelProps & { title: string; next: NextAction | null }) {
   const { level, endedAt } = state
   // Temps de jeu, pauses déduites, à la précision du minuteur figé du HUD :
@@ -276,6 +293,7 @@ function WonPanel({
               <RotateCcw />
               Rejouer
             </Button>
+            {onSettings && <SettingsAction onSettings={onSettings} />}
             {onHome && <HomeAction onHome={onHome} />}
           </>
         )
@@ -311,7 +329,7 @@ function WonPanel({
   )
 }
 
-function LostPanel({ state, coins, scoreBoost, onStart, onHome }: EndPanelProps) {
+function LostPanel({ state, coins, scoreBoost, onStart, onHome, onSettings }: EndPanelProps) {
   const { level, correctCount, lastResult } = state
   // Note restée sans réponse à la fin du temps : on la nomme, pour que l'essai serve.
   // Une note du parcours de gamme manquée par son anneau n'est pas celle du temps écoulé.
@@ -331,6 +349,7 @@ function LostPanel({ state, coins, scoreBoost, onStart, onHome }: EndPanelProps)
             <RotateCcw />
             Réessayer
           </Button>
+          {onSettings && <SettingsAction onSettings={onSettings} />}
           {onHome && <HomeAction onHome={onHome} />}
         </>
       }

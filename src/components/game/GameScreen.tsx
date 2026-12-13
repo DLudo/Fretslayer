@@ -120,6 +120,14 @@ export interface ArcadeGame {
    * que la précédente vient de nourrir (l'écran se remonte sur un autre niveau).
    */
   onReplay: () => void
+  /** Nature de la partie (`arcade` par défaut) : elle regroupe ses réponses et ses pièces. */
+  kind?: string
+  /** `false` : la partie ne paie aucune pièce (Custom practice). */
+  coins?: boolean
+  /** Lancée dès l'écran monté : la modale de réglages a tenu lieu de panneau de départ. */
+  autoStart?: boolean
+  /** Retour aux réglages de la séance, proposé sur l'écran de fin. */
+  onSettings?: () => void
 }
 
 export interface GameScreenProps {
@@ -196,7 +204,12 @@ export function GameScreen({
   const gameKey =
     state.startedAt === null
       ? null
-      : gameCoinKey(inArcade ? 'arcade' : `classic:${state.levelIndex}`, state.startedAt)
+      : gameCoinKey(
+          inArcade ? (arcade.kind ?? 'arcade') : `classic:${state.levelIndex}`,
+          state.startedAt,
+        )
+  // Custom practice : ses réponses nourrissent les statistiques, mais elle ne paie rien.
+  const paid = arcade?.coins !== false
 
   // Pièces : la partie finie, son score converti et la prime de ses étoiles
   // créditent le portefeuille, une seule fois par partie.
@@ -206,7 +219,7 @@ export function GameScreen({
   // prime ni d'étoiles ni de gardien. Fixé au départ de la partie : la victoire
   // qui le fait tomber garde la sienne.
   const [guardianLoot, setGuardianLoot] = useState<'first' | 'claimed' | null>(null)
-  const coins = useCoinReward(ended ? gameKey : null, {
+  const coins = useCoinReward(ended && paid ? gameKey : null, {
     // Médiator neuf acheté qui a relevé le joueur : le score final perd sa pénalité.
     score: endScore(state, state.results, scoreBoost).total,
     stars: state.phase === 'won' ? rateGame(state).stars : 0,
@@ -316,6 +329,20 @@ export function GameScreen({
 
   // Rejouer : la même partie, ou, en arcade, une nouvelle, recalée sur la moyenne.
   const replay = arcade?.onReplay ?? startGame
+
+  // Custom practice : la séance se lance dès l'écran monté (une fois, même en
+  // double montage de développement), le geste du joueur encore tout frais.
+  const autoStarted = useRef(false)
+  const startRef = useRef(startGame)
+  useEffect(() => {
+    startRef.current = startGame
+  })
+  const autoStart = arcade?.autoStart === true
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return
+    autoStarted.current = true
+    startRef.current()
+  }, [autoStart])
 
   const resumeGame = () => {
     void requestLandscape()
@@ -701,6 +728,7 @@ export function GameScreen({
           next={nextAction}
           onStart={state.phase === 'ready' ? startGame : replay}
           onHome={onHome}
+          onSettings={arcade?.onSettings}
         />
         <PauseOverlay open={suspended} onResume={resumeGame} />
       </main>

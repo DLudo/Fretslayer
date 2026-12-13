@@ -380,6 +380,44 @@ export const BOSS_RULES = {
 } as const
 
 /**
+ * Mode Challenges (voir `@/game/challenges`) : chaque boss y règle sa cadence
+ * sur le tempo de sa musique. Comme aux derniers paliers, une cadence serrée
+ * change la donne : sous `onBeatBelowMs`, une note bonus ne s'intercale plus
+ * entre deux notes, elle en remplace une, sur le temps ; sous
+ * `distinctFretBelowMs`, deux notes successives ne partagent jamais la même
+ * case. La vie du boss suit la durée visée d'un combat sans faute, sans
+ * descendre sous celle des boss de la campagne (`minBossLife`).
+ */
+export const CHALLENGE_RULES = {
+  onBeatBelowMs: 1300,
+  distinctFretBelowMs: 1000,
+  minBossLife: BOSS_RULES.bossLife,
+  /**
+   * Niveau affiché de chaque challenge (1 à 10), mesuré sur ses partitions
+   * (`challengeDifficulty`) : `samples` combats sans faute de `sampleMs`. Sa
+   * charge compte les notes à jouer par seconde, une note bonus pour
+   * `bonusWeight` (manquée, elle ne coûte rien) ; une note qui tombe pendant
+   * qu'une autre se tient en vaut `1 + heldWeight` (deux mains indépendantes),
+   * un dièse `1 + sharpWeight` (Maj et sa touche) ; au-delà de `freeJump`
+   * cases d'écart moyen d'une note à la suivante, chaque case de plus alourdit
+   * le tout de `jumpWeight`. Le boss du dernier palier de la campagne vaut
+   * `referenceLevel`, et chaque niveau de plus multiplie la charge par
+   * `levelStep`.
+   */
+  difficulty: {
+    samples: 160,
+    sampleMs: 60_000,
+    bonusWeight: 0.5,
+    heldWeight: 3,
+    sharpWeight: 0.35,
+    freeJump: 2,
+    jumpWeight: 0.15,
+    referenceLevel: 2,
+    levelStep: 1.13,
+  },
+} as const
+
+/**
  * Gardiens : les parties 5, 10 et 15 de Neck of madness, les plus rapides de
  * leur acte. Leur combo peut s'enflammer exactement comme celui du boss : combo
  * en cours, après `fire.streak` bonnes réponses d'affilée, les notes suivantes
