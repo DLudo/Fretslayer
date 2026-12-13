@@ -17,6 +17,7 @@ import {
   INITIATION,
   INITIATION_ENABLED,
   tierLabel,
+  TIERS,
 } from '@/game/levels/levels'
 import { bossRulesFor } from '@/game/boss'
 import { BOSS_RULES } from '@/game/config'
@@ -41,7 +42,7 @@ describe('difficulté réglée sur un temps de réaction', () => {
 
 describe('monde Hope Smasher (palier 4)', () => {
   it('est un palier intermédiaire : 4,65 s de réaction moyenne', () => {
-    expect(WORLD).toMatchObject({ tier: 4, tiers: 8, targetReactionMs: 4650 })
+    expect(WORLD).toMatchObject({ tier: 4, tiers: 6, targetReactionMs: 4650 })
   })
 
   it('maîtrise les notes corde par corde : six cordes, une partie de 2 minutes chacune', () => {
@@ -130,14 +131,16 @@ describe('monde Hope Smasher (palier 4)', () => {
   })
 })
 
-describe('paliers 1 à 8, et l’initiation qui les précédait', () => {
+describe('paliers 1 à 6, et l’initiation qui les précédait', () => {
   const neckOf = (world: (typeof WORLDS)[number]) =>
     world.stages[2].levels.map(({ level }) => level)
   // L'initiation, désactivée, garde ses niveaux : elle se rétablit d'un drapeau.
   const ALL = [INITIATION, ...WORLDS]
 
-  it('s’enchaînent du palier 1 au palier 8, chacun partant de l’allure où finit le précédent', () => {
-    expect(WORLDS.map((world) => world.tier)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  it('s’enchaînent du palier 1 au palier 6, chacun partant de l’allure où finit le précédent', () => {
+    // La campagne s'arrête au palier 6 : les challenges prennent le relais.
+    expect(TIERS).toBe(6)
+    expect(WORLDS.map((world) => world.tier)).toEqual([1, 2, 3, 4, 5, 6])
     expect(ALL.map((world) => [world.targetReactionMs, world.finalReactionMs])).toEqual([
       [9500, 7000],
       [7000, 6100],
@@ -146,8 +149,6 @@ describe('paliers 1 à 8, et l’initiation qui les précédait', () => {
       [4650, 3200],
       [3200, 2200],
       [2200, 1500],
-      [1500, 1000],
-      [1000, 700],
     ])
     for (let i = 1; i < ALL.length; i++) {
       expect(ALL[i].targetReactionMs).toBe(ALL[i - 1].finalReactionMs)
@@ -184,9 +185,9 @@ describe('paliers 1 à 8, et l’initiation qui les précédait', () => {
         expect(level).toMatchObject({ guardian: true, modifiers: { lives: MODIFIER_RULES.lives } })
       }
     }
-    // Gardien III, de l'initiation au palier 8.
+    // Gardien III, de l'initiation au palier 6.
     expect(ALL.map((world) => neckOf(world)[14].modifiers?.ringMs)).toEqual([
-      7110, 6270, 5310, 4600, 3230, 2200, 1490, 1000, 700,
+      7110, 6270, 5310, 4600, 3230, 2200, 1490,
     ])
   })
 
@@ -195,7 +196,7 @@ describe('paliers 1 à 8, et l’initiation qui les précédait', () => {
     expect(LEVELS[0].id).toBe('t1-string-0')
     expect(LEVELS[WORLD_OFFSETS[WORLDS.indexOf(WORLD)]].id).toBe('string-0')
     expect(worldOfLevel(0)).toBe(WORLDS[0])
-    expect(worldOfLevel(LEVELS.length - 1)).toBe(WORLDS[7])
+    expect(worldOfLevel(LEVELS.length - 1)).toBe(WORLDS[5])
     expect(LEVELS[bossLevelIndex(WORLDS[4])].id).toBe('t5-neck-1')
     // Les niveaux de l'initiation, désactivée, sortent de la progression.
     expect(LEVELS.some((level) => level.id.startsWith('t0-'))).toBe(false)
@@ -203,8 +204,8 @@ describe('paliers 1 à 8, et l’initiation qui les précédait', () => {
 
   it('resserrent la cadence du boss en proportion de l’allure finale du monde, sans changer la course des notes', () => {
     expect(bossRulesFor(WORLD)).toBe(BOSS_RULES)
-    const reaper = bossRulesFor(WORLDS[7])
-    expect(reaper.intervalMs).toBe(438)
+    const nightmares = bossRulesFor(WORLDS[5])
+    expect(nightmares.intervalMs).toBe(938)
     expect(bossRulesFor(WORLDS[0]).intervalMs).toBe(3813)
     expect(bossRulesFor(INITIATION).intervalMs).toBe(4375)
     for (const world of WORLDS) {
@@ -255,6 +256,6 @@ describe('initiation', () => {
 
   it('se nomme « Initiation » là où les autres mondes portent leur palier', () => {
     expect(tierLabel(INITIATION)).toBe('Initiation')
-    expect(tierLabel(WORLD)).toBe('Palier 4 / 8')
+    expect(tierLabel(WORLD)).toBe('Palier 4 / 6')
   })
 })

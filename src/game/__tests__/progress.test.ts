@@ -154,7 +154,7 @@ describe('enchaînements de fin de partie', () => {
   const win = (progress: Progress, levelIndex: number, game: number) =>
     recordWin(progress, WORLD_LEVELS[levelIndex].level.id, game, 2)
 
-  it('mène un joueur partie après partie, niveau après niveau, du palier 1 au palier 8', () => {
+  it('mène un joueur partie après partie, niveau après niveau, du palier 1 au palier 6', () => {
     let progress = EMPTY_PROGRESS
     let slot = nextSlot(progress)
     const played: string[] = []
