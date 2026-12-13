@@ -14,28 +14,25 @@ import { RevealLayer } from '@/effects'
 import { ARCADE_LEVEL_INDEX } from '@/game/arcade'
 import { ComboAura, useAuraTuning } from '@/effects/ambient'
 import { gameCoinKey, useCoinReward, useWallet } from '@/game/coins'
-import { GUARDIAN_RULES, HERO_RULES, ITEM_RULES, SCALE_RULES, TRIAD_RULES } from '@/game/config'
-import { rateGame } from '@/game/engine/rating'
-import { coinShareOf, worldOfLevel, type LevelConfig } from '@/game/levels/levels'
-import { guardianBeaten, readProgress, rememberWin, useProgress } from '@/game/progress'
+import { HERO_RULES, SCALE_RULES, TRIAD_RULES } from '@/game/config'
+import type { LevelConfig } from '@/game/levels/levels'
+import { guardianBeaten, rememberWin, useProgress } from '@/game/progress'
 import { hintOpacityAt, rememberHint, useHints } from '@/game/initiation'
 import { noteWindowFor } from '@/game/engine/modifiers'
 import { isNightmareNote } from '@/game/engine/hero'
-import { heroPerksFor, selectedHero } from '@/game/heroes'
 import { comboTier, endScreenAt } from '@/game/engine/selectors'
 import type { GameState, GuessResult } from '@/game/engine/types'
 import { useGame } from '@/game/engine/useGame'
+import {
+  classicCoinGains,
+  classicWinStars,
+  startClassicGame,
+  useSpendPickOnRevive,
+  type GuardianLoot,
+} from '@/game/session'
 import { useTriadRing } from '@/game/engine/useTriadRing'
 import { useGameSounds } from '@/audio'
-import { CONSUMABLES, consumeArmed, isArmed, perksFor, revealMsFor, spendArmed } from '@/game/items'
-import { endScore } from '@/game/items/penalty'
-import {
-  answerOf,
-  boardPositions,
-  partitionPositions,
-  readStats,
-  rememberAnswer,
-} from '@/game/stats'
+import { answerOf, rememberAnswer } from '@/game/stats'
 import { createNeckLayout } from '@/game/fretboard/geometry'
 import type { BoardProjection } from '@/game/fretboard/projection'
 import { useKeyboardControls } from '@/game/input/useKeyboardControls'
@@ -222,18 +219,11 @@ export function GameScreen({
   // remporté, et une victoire ne verse plus que les pièces du score, sans
   // prime ni d'étoiles ni de gardien. Fixé au départ de la partie : la victoire
   // qui le fait tomber garde la sienne.
-  const [guardianLoot, setGuardianLoot] = useState<'first' | 'claimed' | null>(null)
-  const coins = useCoinReward(ended && paid ? gameKey : null, {
-    // Médiator neuf acheté qui a relevé le joueur : le score final perd sa pénalité.
-    score: endScore(state, state.results, scoreBoost).total,
-    stars: state.phase === 'won' ? rateGame(state).stars : 0,
-    guardian: state.phase === 'won' && guardianLoot === 'first' ? GUARDIAN_RULES.bonusCoins : 0,
-    claimed: state.phase === 'won' && guardianLoot === 'claimed',
-    // Répit : les pièces du score sont multipliées.
-    multiplier: level.modifiers?.coinMultiplier ?? 1,
-    // Initiation : la moitié seulement ; l'arcade, hors du monde, paie en entier.
-    share: inArcade ? 1 : coinShareOf(worldOfLevel(state.levelIndex)),
-  })
+  const [guardianLoot, setGuardianLoot] = useState<GuardianLoot>(null)
+  const coins = useCoinReward(
+    ended && paid ? gameKey : null,
+    classicCoinGains(state, { scoreBoost, guardianLoot, offWorld: inArcade }),
+  )
   // Avant la partie, le panneau de départ dit si le butin du gardien est déjà remporté.
   const progress = useProgress()
   const looted = guardianBeaten(progress, level, gameIndex)
@@ -248,51 +238,12 @@ export function GameScreen({
   // en plein écran, verrouillé en paysage quand l'appareil le permet.
   const startGame = () => {
     void requestLandscape()
-    const used = consumeArmed(['lamps', 'partition', 'strings', 'beer', 'echo'])
-    setScoreBoost(used.includes('lamps') ? ITEM_RULES.lamps.scoreMultiplier : 1)
-    // Partition : les cases les plus fragiles du joueur, dans le périmètre du niveau.
-    const board = boardPositions([state.level])
-    const partition = used.includes('partition')
-      ? partitionPositions(readStats(), board, ITEM_RULES.partition.notes)
-      : []
-    // Points faibles, angles morts : les notes tombent dans les cases les plus
-    // fragiles du joueur (jamais jouées comprises), sans rien doubler.
-    const focusRule = level.modifiers?.focus
-    const focus = focusRule
-      ? partitionPositions(
-          readStats(),
-          board,
-          'share' in focusRule ? Math.round(board.length * focusRule.share) : focusRule.count,
-        )
-      : []
-    if (level.guardian) {
-      setGuardianLoot(guardianBeaten(readProgress(), level, gameIndex) ? 'claimed' : 'first')
-    } else setGuardianLoot(null)
-    const perks = perksFor(inventory)
-    // Héros choisi dans l'inventaire (s'il est toujours débloqué).
-    const hero = heroPerksFor(selectedHero(readProgress()), level, readStats())
-    game.start({
-      ...perks,
-      ...hero,
-      // Médiator neuf : il veille sur la partie, et ne se consume que s'il sert.
-      revive: isArmed(inventory, 'pick'),
-      revealMs: revealMsFor(inventory, used.includes('strings')),
-      triadChance: used.includes('beer') ? ITEM_RULES.beer.triadChanceMultiplier : 1,
-      echo: used.includes('echo'),
-      // Répit : le combo dure plus longtemps, en plus des amplis.
-      comboBonusMs: perks.comboBonusMs + (level.modifiers?.comboBonusMs ?? 0),
-      partition,
-      focus,
-      // Butin : tout consommable qui n'agit pas déjà sur la partie peut tomber,
-      // et s'applique aussitôt remporté (sans passer par l'inventaire).
-      loot: {
-        pool: CONSUMABLES.map((item) => item.id).filter(
-          (id) => !used.includes(id) && !(id === 'pick' && isArmed(inventory, 'pick')),
-        ),
-        partition: partitionPositions(readStats(), board, ITEM_RULES.partition.notes),
-        revealMs: revealMsFor(inventory, true),
-      },
-    })
+    // Séance de jeu : les consommables activés quittent la réserve, et la
+    // partie se prépare (améliorations, héros, ressort du niveau, butin).
+    const run = startClassicGame({ inventory, level: state.level, gameIndex })
+    setScoreBoost(run.scoreBoost)
+    setGuardianLoot(run.guardianLoot)
+    game.start(run.perks)
   }
   // Cordes neuves : déclenchées au premier danger (voir `revealStrings`), elles
   // nomment chaque note `revealMs` ms de jeu ; pauses et suspensions les prolongent d'autant.
@@ -314,19 +265,14 @@ export function GameScreen({
 
   // Médiator neuf : quand il relève le joueur, un exemplaire quitte la réserve
   // (une seule fois par partie, même si l'effet est rejoué).
-  const spentFor = useRef<string | null>(null)
-  useEffect(() => {
-    if (!state.revived || !gameKey || spentFor.current === gameKey) return
-    spentFor.current = gameKey
-    spendArmed('pick')
-  }, [state.revived, gameKey])
+  useSpendPickOnRevive(state.revived, gameKey)
 
   // Suite proposée sur l'écran de victoire : retour à la sélection, à l'étape de la prochaine partie.
   const nextAction = next && { label: 'Suivant', onClick: next.go }
 
   // Progression dans le monde : une partie gagnée retient ses étoiles (la meilleure note reste).
   // L'arcade, hors du monde, n'en retient aucune.
-  const winStars = state.phase === 'won' && !inArcade ? rateGame(state).stars : null
+  const winStars = classicWinStars(state, inArcade)
   useEffect(() => {
     if (winStars !== null) rememberWin(level.id, gameIndex, winStars)
   }, [winStars, level.id, gameIndex, state.endedAt])

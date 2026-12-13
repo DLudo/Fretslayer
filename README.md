@@ -151,6 +151,7 @@ src/
 │  ├─ stats/                statistiques : réponses retenues par case, maîtrise, bilan
 │  ├─ items/                objets : catalogue, achat et réserve, effets en partie
 │  ├─ heroes/               héros : catalogue, déblocage (boss vaincus), choix conservé, bonus de partie
+│  ├─ session/              séance de jeu : départ d'une partie ou d'un combat (consommables, héros, butin), solde (pièces, étoiles, records)
 │  ├─ sim/                  parties simulées pour l'équilibrage (joueurs types, horloge virtuelle)
 │  ├─ input/                touches réglables, clavier MIDI et hook de contrôles
 │  └─ config.ts             réglages de « game feel », barème des points, combo, coup de pouce, notation
@@ -176,7 +177,7 @@ src/
 
 Trois principes guident l'ensemble :
 
-- **Le domaine ignore l'interface.** `gameReducer` est une machine à états pure (`ready → starting → playing → won | lost`) à laquelle le hasard et l'horloge sont injectés. Les tests unitaires sont rangés à côté de chaque module (`__tests__`).
+- **Le domaine ignore l'interface.** `gameReducer` est une machine à états pure (`ready → starting → playing → won | lost`) à laquelle le hasard et l'horloge sont injectés. Ce qui entoure une partie ou un combat, de son départ (consommables dépensés, pouvoirs du héros, butin possible) à son solde (pièces, étoiles, records, héros ralliés), relève de la séance de jeu (`src/game/session/`), que `GameScreen` et `BossScreen` se contentent d'appeler. Les tests unitaires sont rangés à côté de chaque module (`__tests__`).
 - **Le manche est modélisé en millimètres** d'après une Stratocaster : diapason de 648 mm, 42,8 mm au sillet, 52,1 mm à la 12ᵉ frette, frettes placées selon la règle des douze demi-tons égaux. Le SVG travaille directement dans ces unités, si bien que les proportions restent justes à toutes les tailles.
 - **L'interface est structurante, non définitive.** Aucune couleur n'est codée en dur, chaque partie significative porte un `data-slot` et les composants acceptent un `className`.
 
