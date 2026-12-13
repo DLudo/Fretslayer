@@ -1,0 +1,41 @@
+# Portique automatique : chaque PR (et chaque arrivée sur main) passe par le
+# lint, la vérification des types, les tests, le formatage et la compilation.
+# Une étape en échec colore la PR en rouge et dit laquelle.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Un nouveau push sur la même PR annule la vérification devenue caduque.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controles:
+    name: Contrôles
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Dépendances
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Formatage
+        run: npm run format:check
+      - name: Compilation
+        run: npx vite build

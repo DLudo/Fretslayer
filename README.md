@@ -21,6 +21,8 @@ npm run dev        # jeu : http://localhost:5173
 | `npm run check` | lint, types, tests et formatage d'une traite |
 | `npm run tokens` | exporte les jetons du design system pour Figma (`design/`) |
 
+Chaque PR passe par la CI GitHub Actions (`.github/workflows/ci.yml`) : lint, types, tests, formatage et compilation. Les règles de contribution, à commencer par celles des sessions Claude, sont dans `CLAUDE.md`.
+
 ## Règles et contrôles
 
 - **Départ** : chaque partie s'ouvre sur un décompte **3, 2, 1** affiché sur le manche ; la première note apparaît à son terme, et c'est alors seulement que le temps se met à courir. Pendant le décompte, le piano ne répond pas. Rythme et longueur se règlent dans `GAME_FEEL` (`startCountdownFrom`, `startCountdownStepMs`) ; `startCountdownFrom: 0` supprime le décompte.
