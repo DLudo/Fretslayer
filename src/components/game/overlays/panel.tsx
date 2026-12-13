@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from 'react'
-import { motion, useIsPresent } from 'motion/react'
+import { motion, useIsPresent, useReducedMotion } from 'motion/react'
 import { ArrowBigUp, House } from 'lucide-react'
 
 import { formatScore } from '@/components/game/hud'
@@ -14,10 +14,12 @@ import {
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { NOTATION } from '@/game/config'
+import type { FinalScore } from '@/game/items/penalty'
 import { keyHint } from '@/game/input/keymap'
 import { useKeyBindings } from '@/game/input/store'
 import { NATURAL_PCS, noteName } from '@/game/music/notes'
 import { cn } from '@/lib/utils'
+import { spring } from '@/theme/motion'
 import { blurThen } from './transitions'
 
 /*
@@ -81,14 +83,61 @@ export function Panel({
 }
 
 /** Score de la partie, mis en avant dans les écrans de fin. */
-export function ScoreLine({ score, className }: { score: number; className?: string }) {
-  return (
+export function ScoreLine({
+  score,
+  penalty = null,
+  className,
+}: {
+  score: number
+  /**
+   * Médiator neuf acheté qui a relevé le joueur : `score` est le score final,
+   * et la pénalité se lit dessous, score marqué barré.
+   */
+  penalty?: FinalScore | null
+  className?: string
+}) {
+  const line = (
     <p
       data-slot="level-overlay-score"
-      className={cn('flex items-baseline gap-1.5 tabular-nums', className)}
+      className={cn('flex items-baseline gap-1.5 tabular-nums', !penalty?.penalty && className)}
     >
       <span className="text-3xl font-semibold tracking-tight">{formatScore(score)}</span>
       <span className="text-sm text-muted-foreground">points</span>
+    </p>
+  )
+  if (!penalty?.penalty) return line
+  return (
+    <div data-slot="level-overlay-score-block" className={cn('flex flex-col gap-1', className)}>
+      {line}
+      <PickPenalty penalty={penalty} />
+    </div>
+  )
+}
+
+/** Pénalité du médiator neuf acheté : le score marqué, barré, et la part retirée. */
+function PickPenalty({ penalty }: { penalty: FinalScore }) {
+  const reduceMotion = useReducedMotion()
+  const percent = `${Math.round(penalty.penaltyShare * 100)}\u00a0%`
+  return (
+    <p
+      data-slot="level-overlay-score-penalty"
+      className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground tabular-nums"
+    >
+      <span className="sr-only">
+        {`Médiator neuf acheté : moins ${percent}, ${formatScore(penalty.penalty)} points retirés sur ${formatScore(penalty.base)}.`}
+      </span>
+      <s aria-hidden className="decoration-feedback-error/70">
+        {formatScore(penalty.base)}
+      </s>
+      <motion.span
+        aria-hidden
+        className="rounded-full border border-feedback-error/40 bg-feedback-error/10 px-1.5 py-px font-semibold text-feedback-error"
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.6 }}
+        animate={{ opacity: 1, scale: 1, transition: { ...spring.pop, delay: 0.35 } }}
+      >
+        {`\u2212${percent}`}
+      </motion.span>
+      <span aria-hidden>médiator neuf acheté</span>
     </p>
   )
 }

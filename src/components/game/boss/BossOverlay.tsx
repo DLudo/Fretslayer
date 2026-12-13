@@ -21,6 +21,7 @@ import { ActiveItems } from '@/components/inventory/ActiveItems'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import type { CoinReceipt } from '@/game/coins'
+import { endScore } from '@/game/items/penalty'
 import { BOSS_RULES } from '@/game/config'
 import { rateBossFight, type BossJudgement, type BossState, type ChartRules } from '@/game/boss'
 import { MUSIC_STYLES, type Challenge } from '@/game/challenges'
@@ -266,6 +267,7 @@ function EndPanel({
   onChallenges?: () => void
 }) {
   const won = state.phase === 'won'
+  const final = endScore(state, state.hits, scoreBoost)
   return (
     <Panel
       title={
@@ -319,7 +321,7 @@ function EndPanel({
         )}
       >
         {won && <RatingStars rating={rateBossFight(state)} />}
-        <ScoreLine score={state.score * scoreBoost} />
+        <ScoreLine score={final.total} penalty={final} />
       </div>
       {coins && (
         <CoinConversion

@@ -24,6 +24,7 @@ import { RevealLayer } from '@/effects'
 import { ComboAura, useAuraTuning } from '@/effects/ambient'
 import { gameCoinKey, useCoinReward, useWallet } from '@/game/coins'
 import { BOSS_RULES, ITEM_RULES } from '@/game/config'
+import { endScore } from '@/game/items/penalty'
 import { CONSUMABLES, consumeArmed, isArmed, itemInfo, revealMsFor, spendArmed } from '@/game/items'
 import { HEROES } from '@/game/heroes'
 import { bossBeaten, readProgress, rememberBossWin, useProgress } from '@/game/progress'
@@ -226,7 +227,8 @@ export function BossScreen({
   const coins = useCoinReward(
     ended && state.startedAt !== null ? gameCoinKey('boss', state.startedAt) : null,
     {
-      score: state.score * scoreBoost,
+      // Médiator neuf acheté qui a relevé le joueur : le score final perd sa pénalité.
+      score: endScore(state, state.hits, scoreBoost).total,
       stars: rateBossFight(state, boss.rules).stars,
       // Initiation : la moitié seulement ; un challenge verse tout.
       share: challenge ? 1 : coinShareOf(world ?? WORLD),
@@ -244,17 +246,18 @@ export function BossScreen({
   // Victoire : le boss vaincu rejoint les héros de l'inventaire (la meilleure note reste).
   // Première victoire : une modale façon coffre de butin annonce le nouveau héros,
   // une fois l'écran de fin affiché.
-  // Challenge vaincu : son record (score de base, sans les lampes) ; s'il porte
+  // Challenge vaincu : son record (score de base, sans les lampes, mais amputé de
+  // la pénalité d'un médiator neuf acheté qui a relevé le joueur) ; s'il porte
   // un héros, celui-ci se rallie comme après le boss de son palier.
   const bossStars = state.phase === 'won' ? rateBossFight(state, boss.rules).stars : null
-  const { score, bestCombo } = state
+  const score = endScore(state, state.hits).total
+  const { bestCombo } = state
   useEffect(() => {
     if (bossStars === null || bossStars <= 0) return
     if (challenge) rememberChallengeWin(challenge.id, { stars: bossStars, score, combo: bestCombo })
     if (heroTier !== null) rememberBossWin(heroTier, bossStars)
   }, [bossStars, heroTier, challenge, score, bestCombo, state.endedAt])
-  const newRecord =
-    challenge !== undefined && state.phase === 'won' && state.score > (bestBefore ?? 0)
+  const newRecord = challenge !== undefined && state.phase === 'won' && score > (bestBefore ?? 0)
   const [unlockSeenFor, setUnlockSeenFor] = useState<number | null>(null)
   const unlockedHero =
     heroDue && bossStars !== null && overlayVisible && unlockSeenFor !== state.endedAt

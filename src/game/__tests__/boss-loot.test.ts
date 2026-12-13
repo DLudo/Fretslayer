@@ -21,7 +21,7 @@ import {
   type BossState,
 } from '@/game/boss'
 import type { ChartRules } from '@/game/boss/chart'
-import { CONSUMABLES, type ConsumableId } from '@/game/items'
+import { CONSUMABLES, endScore, type ConsumableId } from '@/game/items'
 import { FULL_NECK_LEVEL, WORLDS } from '@/game/levels/levels'
 import type { PitchClass } from '@/game/music/notes'
 import { pitchClassAt, STANDARD_TUNING } from '@/game/music/tuning'
@@ -203,6 +203,24 @@ describe('butin du boss : remporté', () => {
     for (let i = 1; s.phase === 'playing' && !s.revived; i++) s = hit(s, i, false)
     expect(s).toMatchObject({ phase: 'playing', revived: true })
     expect(s.life).toBe(Math.round(BOSS_RULES.life.max * ITEM_RULES.pick.bossLifeShare))
+  })
+
+  it('médiator neuf : tombé en butin, il ne retire rien au score final', () => {
+    let s = started(chart(40, { 0: { loot: 'pick' } }))
+    s = hit(s, 0)
+    for (let i = 1; s.phase === 'playing' && !s.revived; i++) s = hit(s, i, false)
+    expect(s.revived).toBe(true)
+    expect(endScore(s, s.hits)).toMatchObject({ penalty: 0, total: s.score })
+  })
+
+  it('médiator neuf : acheté, il retire 30 % du score final s’il relève le joueur', () => {
+    let s = started(chart(40), { revive: true })
+    s = hit(s, 0)
+    for (let i = 1; s.phase === 'playing' && !s.revived; i++) s = hit(s, i, false)
+    expect(s.revived).toBe(true)
+    const penalty = Math.round(s.score * ITEM_RULES.pick.boughtScorePenalty)
+    expect(penalty).toBeGreaterThan(0)
+    expect(endScore(s, s.hits)).toMatchObject({ penalty, total: s.score - penalty })
   })
 
   it('cordes neuves : remportées en pleine vie basse, elles se déclenchent aussitôt', () => {

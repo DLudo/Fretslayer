@@ -41,7 +41,7 @@ export const CONSUMABLES: readonly ItemInfo<ConsumableId>[] = [
     id: 'pick',
     kind: 'consumable',
     name: 'Médiator neuf',
-    effect: `Une seconde chance : si tu échoues une partie, tu te relèves sans rien perdre, avec ${percent(ITEM_RULES.pick.timeShare)} du temps initial pour compléter les notes ; contre le boss, avec ${percent(ITEM_RULES.pick.bossLifeShare)} de ta vie. Il ne s’use que s’il te sauve.`,
+    effect: `Une seconde chance : si tu échoues une partie, tu te relèves sans rien perdre, avec ${percent(ITEM_RULES.pick.timeShare)} du temps initial pour compléter les notes ; contre le boss, avec ${percent(ITEM_RULES.pick.bossLifeShare)} de ta vie. Il ne s’use que s’il te sauve, et ton score final perd alors ${percent(ITEM_RULES.pick.boughtScorePenalty)} (rien de tel s’il tombe en butin).`,
     price: ITEM_RULES.pick.price,
   },
   {
