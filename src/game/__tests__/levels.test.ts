@@ -15,6 +15,7 @@ import {
   stageIndexOf,
   bossLevelIndex,
   INITIATION,
+  INITIATION_ENABLED,
   tierLabel,
   TIERS,
 } from '@/game/levels/levels'
@@ -130,15 +131,17 @@ describe('monde Hope Smasher (palier 4)', () => {
   })
 })
 
-describe('initiation, puis paliers 1 à 6', () => {
+describe('paliers 1 à 6, et l’initiation qui les précédait', () => {
   const neckOf = (world: (typeof WORLDS)[number]) =>
     world.stages[2].levels.map(({ level }) => level)
+  // L'initiation, désactivée, garde ses niveaux : elle se rétablit d'un drapeau.
+  const ALL = [INITIATION, ...WORLDS]
 
-  it('s’enchaînent de l’initiation au palier 6, chacun partant de l’allure où finit le précédent', () => {
+  it('s’enchaînent du palier 1 au palier 6, chacun partant de l’allure où finit le précédent', () => {
     // La campagne s'arrête au palier 6 : les challenges prennent le relais.
     expect(TIERS).toBe(6)
-    expect(WORLDS.map((world) => world.tier)).toEqual([0, 1, 2, 3, 4, 5, 6])
-    expect(WORLDS.map((world) => [world.targetReactionMs, world.finalReactionMs])).toEqual([
+    expect(WORLDS.map((world) => world.tier)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(ALL.map((world) => [world.targetReactionMs, world.finalReactionMs])).toEqual([
       [9500, 7000],
       [7000, 6100],
       [6100, 5300],
@@ -147,13 +150,13 @@ describe('initiation, puis paliers 1 à 6', () => {
       [3200, 2200],
       [2200, 1500],
     ])
-    for (let i = 1; i < WORLDS.length; i++) {
-      expect(WORLDS[i].targetReactionMs).toBe(WORLDS[i - 1].finalReactionMs)
+    for (let i = 1; i < ALL.length; i++) {
+      expect(ALL[i].targetReactionMs).toBe(ALL[i - 1].finalReactionMs)
     }
   })
 
   it('reprennent la structure du palier 4 : mêmes étapes, mêmes ressorts, plus rapides', () => {
-    for (const world of WORLDS) {
+    for (const world of ALL) {
       expect(world.stages.map((stage) => stage.levels.length)).toEqual([6, 3, 15])
       const neck = neckOf(world)
       expect(neck.flatMap((level, i) => (level.guardian ? [i + 1] : []))).toEqual([5, 10, 15])
@@ -170,7 +173,7 @@ describe('initiation, puis paliers 1 à 6', () => {
   })
 
   it('calent l’anneau sur le plafond de réaction des trois gardiens, seuls à en porter, sans chrono', () => {
-    for (const world of WORLDS) {
+    for (const world of ALL) {
       const neck = neckOf(world)
       const ringed = neck.flatMap((level, i) => (level.modifiers?.ringMs ? [i + 1] : []))
       // Seuls les trois gardiens portent un anneau.
@@ -183,25 +186,27 @@ describe('initiation, puis paliers 1 à 6', () => {
       }
     }
     // Gardien III, de l'initiation au palier 6.
-    expect(WORLDS.map((world) => neckOf(world)[14].modifiers?.ringMs)).toEqual([
+    expect(ALL.map((world) => neckOf(world)[14].modifiers?.ringMs)).toEqual([
       7110, 6270, 5310, 4600, 3230, 2200, 1490,
     ])
   })
 
   it('gardent des identifiants uniques, et la progression du palier 4 intacte', () => {
     expect(new Set(LEVELS.map((level) => level.id)).size).toBe(LEVELS.length)
-    expect(LEVELS[0].id).toBe('t0-string-0')
+    expect(LEVELS[0].id).toBe('t1-string-0')
     expect(LEVELS[WORLD_OFFSETS[WORLDS.indexOf(WORLD)]].id).toBe('string-0')
-    expect(worldOfLevel(0)).toBe(INITIATION)
-    expect(worldOfLevel(LEVELS.length - 1)).toBe(WORLDS[6])
-    expect(LEVELS[bossLevelIndex(WORLDS[5])].id).toBe('t5-neck-1')
+    expect(worldOfLevel(0)).toBe(WORLDS[0])
+    expect(worldOfLevel(LEVELS.length - 1)).toBe(WORLDS[5])
+    expect(LEVELS[bossLevelIndex(WORLDS[4])].id).toBe('t5-neck-1')
+    // Les niveaux de l'initiation, désactivée, sortent de la progression.
+    expect(LEVELS.some((level) => level.id.startsWith('t0-'))).toBe(false)
   })
 
   it('resserrent la cadence du boss en proportion de l’allure finale du monde, sans changer la course des notes', () => {
     expect(bossRulesFor(WORLD)).toBe(BOSS_RULES)
-    const nightmares = bossRulesFor(WORLDS[6])
+    const nightmares = bossRulesFor(WORLDS[5])
     expect(nightmares.intervalMs).toBe(938)
-    expect(bossRulesFor(WORLDS[1]).intervalMs).toBe(3813)
+    expect(bossRulesFor(WORLDS[0]).intervalMs).toBe(3813)
     expect(bossRulesFor(INITIATION).intervalMs).toBe(4375)
     for (const world of WORLDS) {
       expect(bossRulesFor(world).travelMs).toBe(BOSS_RULES.travelMs)
@@ -224,8 +229,13 @@ describe('étape d’un niveau', () => {
 })
 
 describe('initiation', () => {
-  it('précède le palier 1 : notes naturelles, noms qui s’estompent, boss sans héros', () => {
-    expect(WORLDS[0]).toBe(INITIATION)
+  it('est désactivée : la progression s’ouvre sur le palier 1', () => {
+    expect(INITIATION_ENABLED).toBe(false)
+    expect(WORLDS).not.toContain(INITIATION)
+    expect(WORLDS[0].tier).toBe(1)
+  })
+
+  it('garde ses niveaux : notes naturelles, noms qui s’estompent, boss sans héros', () => {
     expect(INITIATION).toMatchObject({
       id: 'cognitive-executioner',
       name: 'Cognitive Executioner',
@@ -238,7 +248,7 @@ describe('initiation', () => {
       expect(level.id.startsWith('t0-')).toBe(true)
     }
     // Les noms ne s'estompent que dans l'initiation.
-    for (const world of WORLDS.slice(1)) {
+    for (const world of WORLDS) {
       expect(worldLevels(world).some(({ level }) => level.nameHints)).toBe(false)
       expect(world.initiation).toBeUndefined()
     }

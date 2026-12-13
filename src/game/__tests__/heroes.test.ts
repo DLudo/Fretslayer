@@ -30,7 +30,7 @@ import {
   selectedHero,
   unlockHeroForTesting,
 } from '@/game/heroes'
-import { LEVELS, TIERS, WORLDS } from '@/game/levels/levels'
+import { INITIATION, LEVELS, TIERS, WORLDS } from '@/game/levels/levels'
 import { isSharp, type PitchClass } from '@/game/music/notes'
 import { scaleBoxes, scaleKindsFor, scaleName, scalePitchClasses } from '@/game/music/scales'
 import { pitchClassAt, STANDARD_TUNING } from '@/game/music/tuning'
@@ -87,8 +87,8 @@ describe('héros : catalogue et déblocage', () => {
   })
 
   it('porte les noms des boss donnés par le game design', () => {
+    expect(INITIATION.boss.name).toBe('Cognitive Executioner')
     expect(WORLDS.map((world) => world.boss.name)).toEqual([
-      'Cognitive Executioner',
       'Nail Butcher',
       'Aura Crusher',
       'Flesh Sacrificer',

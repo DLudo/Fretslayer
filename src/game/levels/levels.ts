@@ -6,7 +6,7 @@ import {
   RATING_RULES,
   type RatingRules,
 } from '@/game/config'
-import { isSharp, noteName } from '@/game/music/notes'
+import { isSharp, noteName, type PitchClass } from '@/game/music/notes'
 import { pitchClassAt, STANDARD_TUNING, type Tuning } from '@/game/music/tuning'
 
 /**
@@ -46,19 +46,29 @@ export interface LevelConfig {
    * `@/game/initiation/hints`).
    */
   nameHints?: boolean
+  /**
+   * Notes privilégiées (Custom practice) : seules ces classes de hauteur sont
+   * demandées, coup de pouce et octave du tuner compris. Absent : toutes.
+   */
+  notes?: readonly PitchClass[]
+  /** Ni triade ni parcours de gamme (Custom practice, à la demande ou avec des notes privilégiées). */
+  noTriads?: boolean
 }
 
 /**
  * La case peut-elle être demandée sur ce niveau ? Toutes le peuvent, sauf les
- * dièses d'un niveau à notes naturelles (voir `LevelConfig.naturalsOnly`).
+ * dièses d'un niveau à notes naturelles (voir `LevelConfig.naturalsOnly`) et,
+ * s'il en privilégie, les notes qui n'en sont pas (`LevelConfig.notes`).
  */
 export function allowsPosition(
-  level: Pick<LevelConfig, 'naturalsOnly'>,
+  level: Pick<LevelConfig, 'naturalsOnly' | 'notes'>,
   stringIndex: number,
   fret: number,
   tuning: Tuning = STANDARD_TUNING,
 ): boolean {
-  return !level.naturalsOnly || !isSharp(pitchClassAt(tuning, stringIndex, fret))
+  const pc = pitchClassAt(tuning, stringIndex, fret)
+  if (level.naturalsOnly && isSharp(pc)) return false
+  return !level.notes || level.notes.includes(pc)
 }
 
 /** Plage de cases jouables. */
@@ -164,7 +174,7 @@ export interface World {
 
 /**
  * Paliers de la campagne, du palier 1 (7 s par note) au palier 6 (1,5 s),
- * précédés de l'initiation (palier 0, 9,5 s). Chacun commence à l'allure où
+ * que précédait l'initiation (palier 0, 9,5 s, désactivée). Chacun commence à l'allure où
  * finit le précédent, et porte le nom de son boss, qui devient un héros une
  * fois vaincu (voir `@/game/heroes`) ; celui de l'initiation n'en donne pas.
  * Le boss du dernier palier vaincu, la campagne est finie : le mode Challenges
@@ -188,19 +198,28 @@ interface WorldSpec {
   initiation?: boolean
 }
 
-const WORLD_SPECS: readonly WorldSpec[] = [
-  // L'initiation, pour qui ne connaît pas encore son manche : notes naturelles,
-  // noms qui s'estompent, et une allure qui rejoint celle du palier 1.
-  {
-    id: 'cognitive-executioner',
-    name: 'Cognitive Executioner',
-    tier: 0,
-    fromMs: 9500,
-    toMs: 7000,
-    prefix: 't0-',
-    naturalsOnly: true,
-    initiation: true,
-  },
+/**
+ * Le monde d'initiation (palier 0), pour qui ne connaît pas encore son manche :
+ * notes naturelles, noms qui s'estompent, et une allure qui rejoint celle du
+ * palier 1. Il est désactivé : le Training camp (Learning basics) accueille
+ * désormais les débutants, et la progression s'ouvre sur le palier 1.
+ * `INITIATION_ENABLED` le rétablit avant celui-ci.
+ */
+export const INITIATION_ENABLED = false
+
+const INITIATION_SPEC: WorldSpec = {
+  id: 'cognitive-executioner',
+  name: 'Cognitive Executioner',
+  tier: 0,
+  fromMs: 9500,
+  toMs: 7000,
+  prefix: 't0-',
+  naturalsOnly: true,
+  initiation: true,
+}
+
+/** Paliers de la campagne, du palier 1 au palier 6. */
+const TIER_SPECS: readonly WorldSpec[] = [
   // Les deux premiers paliers ne demandent aucun dièse : le manche s'apprend d'abord par ses notes naturelles.
   {
     id: 'nail-butcher',
@@ -248,7 +267,7 @@ const WORLD_SPECS: readonly WorldSpec[] = [
 ]
 
 /** Palier de référence, le 4 : celui dont Neck of madness fixe le profil d'accélération. */
-const BASE = WORLD_SPECS.find((spec) => spec.tier === 4)!
+const BASE = TIER_SPECS.find((spec) => spec.tier === 4)!
 
 const ALL_STRINGS = [0, 1, 2, 3, 4, 5] as const
 const ALL_FRETS = { min: 1, max: 12 } as const
@@ -473,14 +492,23 @@ function buildWorld(spec: WorldSpec): World {
 /** Durée d'une partie de Neck of madness. */
 const NECK_DURATION_MS = 120_000
 
-/** Mondes de la campagne, de l'initiation au palier 6, dans l'ordre où ils se débloquent. */
-export const WORLDS: readonly World[] = WORLD_SPECS.map(buildWorld)
+/**
+ * Monde d'initiation, Cognitive Executioner : construit, mais hors de la
+ * progression tant que `INITIATION_ENABLED` est faux.
+ */
+export const INITIATION: World = buildWorld(INITIATION_SPEC)
+
+/**
+ * Mondes de la campagne, du palier 1 au palier 6 (précédés de l'initiation
+ * si elle est rétablie), dans l'ordre où ils se débloquent.
+ */
+export const WORLDS: readonly World[] = [
+  ...(INITIATION_ENABLED ? [INITIATION] : []),
+  ...TIER_SPECS.map(buildWorld),
+]
 
 /** Monde de référence, le palier 4 : Hope Smasher. */
 export const WORLD: World = WORLDS.find((world) => world.tier === 4)!
-
-/** Monde d'initiation, avant le palier 1 : Cognitive Executioner. */
-export const INITIATION: World = WORLDS.find((world) => world.initiation)!
 
 /** Libellé du palier d'un monde (« Palier 4 / 6 », « Initiation »). */
 export const tierLabel = (world: World): string =>

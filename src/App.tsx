@@ -15,16 +15,16 @@ import { InventoryScreen } from '@/components/inventory'
 import { PrologueScreen } from '@/components/prologue'
 import { SettingsScreen } from '@/components/settings'
 import { StatsScreen } from '@/components/stats'
+import {
+  CustomPracticeScreen,
+  LearningBasicsScreen,
+  TrainingCampScreen,
+} from '@/components/training'
 import { WorldScreen, type Celebration } from '@/components/world'
 import { challengeById, type ChallengeId } from '@/game/challenges'
 import { completePrologue, isNewcomer } from '@/game/initiation'
-import {
-  INITIATION,
-  stageIndexOf,
-  WORLD_LEVELS,
-  worldOfLevel,
-  type World,
-} from '@/game/levels/levels'
+import { rememberPlayerLevel, type PlayerLevel } from '@/game/training'
+import { stageIndexOf, WORLD_LEVELS, worldOfLevel, type World } from '@/game/levels/levels'
 import {
   bossUnlocked,
   currentWorld,
@@ -58,11 +58,22 @@ const startsInChallenges =
 
 /**
  * Écrans de l'application : accueil, monde (choix du niveau), jeu (classique,
- * boss ou challenge), arcade, challenges (choix du boss), inventaire,
+ * boss ou challenge), arcade, challenges (choix du boss), Training camp (son
+ * aiguillage, le Learning basics et Custom practice), inventaire,
  * statistiques, réglages.
  */
 type Screen =
-  'home' | 'world' | 'play' | 'arcade' | 'challenges' | 'inventory' | 'stats' | 'settings'
+  | 'home'
+  | 'world'
+  | 'play'
+  | 'arcade'
+  | 'challenges'
+  | 'training'
+  | 'basics'
+  | 'practice'
+  | 'inventory'
+  | 'stats'
+  | 'settings'
 
 const SCREENS: readonly Screen[] = [
   'home',
@@ -70,10 +81,26 @@ const SCREENS: readonly Screen[] = [
   'play',
   'arcade',
   'challenges',
+  'training',
+  'basics',
+  'practice',
   'inventory',
   'stats',
   'settings',
 ]
+
+// `?training-camp`, `?learning-basics`, `?custom-practice` (ou `#…`) : ouvrent
+// directement le Training camp, son parcours ou sa séance sur mesure (testeurs).
+const TRAINING_HOOKS: ReadonlyArray<[string, Screen]> = [
+  ['training-camp', 'training'],
+  ['learning-basics', 'basics'],
+  ['custom-practice', 'practice'],
+]
+const startsInTraining =
+  TRAINING_HOOKS.find(
+    ([hook]) =>
+      new URLSearchParams(window.location.search).has(hook) || window.location.hash === `#${hook}`,
+  )?.[1] ?? null
 const isScreen = (value: unknown): value is Screen => SCREENS.includes(value as Screen)
 
 /** Entrée de l'historique : l'écran, et sa profondeur depuis l'accueil (0). */
@@ -132,7 +159,13 @@ const firstSlot = (): Slot =>
 
 export default function App() {
   const [screen, go] = useScreen(
-    startsInBoss ? 'play' : startsInArcade ? 'arcade' : startsInChallenges ? 'challenges' : 'home',
+    startsInBoss
+      ? 'play'
+      : startsInArcade
+        ? 'arcade'
+        : startsInChallenges
+          ? 'challenges'
+          : (startsInTraining ?? 'home'),
   )
   const [boss, setBoss] = useState(startsInBoss)
   // Challenge combattu (mode boss hors campagne), et dernier choisi à l'écran des challenges.
@@ -161,12 +194,12 @@ export default function App() {
   const goHome = useCallback(() => go('home'), [go])
   // Décor des parties : chargé et décodé au repos, prêt avant la première partie.
   useEffect(() => preloadGameBackdrop(), [])
-  // Prologue de l'initiation (« Entraînement »), posé par-dessus l'écran en
-  // cours ; achevé ou passé, il s'efface sur l'écran du monde d'initiation. Au
-  // tout premier lancement, il s'ouvre d'emblée, parti du noir : le joueur ne
-  // voit pas l'accueil avant lui.
+  // Prologue de l'initiation, posé par-dessus l'écran en cours ; achevé ou
+  // passé, il demande son niveau au joueur et s'efface sur le Learning basics
+  // (débutant) ou l'accueil (intermédiaire). Au tout premier lancement, il
+  // s'ouvre d'emblée, parti du noir : le joueur ne voit pas l'accueil avant lui.
   const [prologue, setPrologue] = useState<'fade' | 'black' | null>(() =>
-    startsInBoss || startsInArcade || startsInChallenges
+    startsInBoss || startsInArcade || startsInChallenges || startsInTraining
       ? null
       : startsInPrologue
         ? 'fade'
@@ -175,16 +208,21 @@ export default function App() {
           : null,
   )
   const openPrologue = () => setPrologue('fade')
-  const finishPrologue = () => {
+  const finishPrologue = (level: PlayerLevel) => {
     completePrologue()
-    setWorld(INITIATION)
-    setBrowsed(true)
+    rememberPlayerLevel(level)
     setCelebration(null)
     setBoss(false)
     setChallengeId(null)
-    if (screen !== 'world') go('world')
+    if (level === 'beginner') {
+      if (screen !== 'basics') go('basics')
+    } else {
+      // Intermédiaire : l'accueil ; « Jouer » ouvrira le monde en cours.
+      go('home')
+    }
     setPrologue(null)
   }
+  const openTraining = () => go('training', { up: screen === 'basics' || screen === 'practice' })
   if (isLab) {
     return (
       <Suspense fallback={null}>
@@ -255,7 +293,7 @@ export default function App() {
             }}
             onArcade={() => go('arcade')}
             onChallenges={() => openChallenges()}
-            onTraining={openPrologue}
+            onTraining={() => go('training')}
             onInventory={() => go('inventory')}
             onStats={() => go('stats')}
             onSettings={() => go('settings')}
@@ -297,6 +335,20 @@ export default function App() {
               go('play')
             }}
           />
+        ) : screen === 'training' ? (
+          <TrainingCampScreen
+            onBack={goHome}
+            onBasics={() => go('basics')}
+            onPractice={() => go('practice')}
+          />
+        ) : screen === 'basics' ? (
+          <LearningBasicsScreen
+            onBack={openTraining}
+            onHome={goHome}
+            onPractice={() => go('practice', { replace: true })}
+          />
+        ) : screen === 'practice' ? (
+          <CustomPracticeScreen onBack={openTraining} onHome={goHome} />
         ) : screen === 'settings' ? (
           <SettingsScreen onBack={goHome} />
         ) : screen === 'inventory' ? (

@@ -1,14 +1,5 @@
 import type { ReactNode } from 'react'
-import {
-  Backpack,
-  ChartColumn,
-  GraduationCap,
-  Joystick,
-  Lock,
-  Play,
-  Settings,
-  Swords,
-} from 'lucide-react'
+import { Backpack, ChartColumn, Joystick, Lock, Play, Settings, Swords, Tent } from 'lucide-react'
 
 import neckslayerLogo from '@/assets/neckslayer-logo.webp'
 import { CoinBalance } from '@/components/game/coins'
@@ -28,7 +19,7 @@ export interface HomeScreenProps {
    * le bouton porte un cadenas, mais ouvre l'écran, qui montre ce qui attend.
    */
   onChallenges: () => void
-  /** Entraînement : le prologue de l'initiation (clavier, puis notes naturelles corde par corde). */
+  /** Training camp : le Learning basics (parcours explicatif) ou Custom practice (séance sur mesure). */
   onTraining: () => void
   onInventory: () => void
   onStats: () => void
@@ -119,9 +110,15 @@ export function HomeScreen({
           <Joystick aria-hidden />
           Arcade
         </Button>
-        <Button size="lg" variant="outline" className={BUTTON} onClick={onTraining}>
-          <GraduationCap aria-hidden />
-          Entraînement
+        <Button
+          size="lg"
+          variant="outline"
+          className={BUTTON}
+          data-slot="home-training"
+          onClick={onTraining}
+        >
+          <Tent aria-hidden />
+          Training camp
         </Button>
         <Button size="lg" variant="outline" className={BUTTON} onClick={onInventory}>
           <Backpack aria-hidden />
