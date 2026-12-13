@@ -8,6 +8,8 @@
  * rallient toujours leur héros une fois vaincus.
  */
 
+import { NECK_FRETS } from '@/game/fretboard/frets'
+
 /** Difficulté d'un challenge, du plus abordable au plus redoutable. */
 export type ChallengeGrade = 'normal' | 'hard' | 'expert' | 'expert-plus'
 
@@ -121,7 +123,8 @@ export interface Challenge {
 type ChallengeSpec = Omit<Challenge, 'grade'>
 
 const ALL_STRINGS = [0, 1, 2, 3, 4, 5] as const
-const ALL_FRETS = { min: 1, max: 12 } as const
+/** Tout le manche, cordes à vide comprises. */
+const ALL_FRETS = NECK_FRETS
 const FULL_NECK: ChallengeTerrain = { strings: ALL_STRINGS, frets: ALL_FRETS }
 
 /**

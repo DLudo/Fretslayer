@@ -6,6 +6,7 @@ import {
   RATING_RULES,
   type RatingRules,
 } from '@/game/config'
+import { NECK_FRETS } from '@/game/fretboard/frets'
 import { isSharp, noteName, type PitchClass } from '@/game/music/notes'
 import { pitchClassAt, STANDARD_TUNING, type Tuning } from '@/game/music/tuning'
 
@@ -270,7 +271,8 @@ const TIER_SPECS: readonly WorldSpec[] = [
 const BASE = TIER_SPECS.find((spec) => spec.tier === 4)!
 
 const ALL_STRINGS = [0, 1, 2, 3, 4, 5] as const
-const ALL_FRETS = { min: 1, max: 12 } as const
+/** Tout le manche, cordes à vide comprises (voir `NECK_FRETS`). */
+const ALL_FRETS = NECK_FRETS
 
 /** Nom d'une corde à vide (« Mi grave », « La »… « Mi aigu »). */
 function stringName(stringIndex: number): string {
@@ -282,9 +284,13 @@ function stringName(stringIndex: number): string {
 
 const ORDINALS = ['1re', '2e', '3e']
 
-/** Positions de la deuxième étape : les cases qu'elles couvrent, de la tête vers la caisse. */
+/**
+ * Positions de la deuxième étape : les cases qu'elles couvrent, de la tête vers
+ * la caisse. La première, celle du sillet, compte les cordes à vide, comme la
+ * première position du guitariste.
+ */
 const POSITIONS = [
-  { min: 1, max: 5 },
+  { min: 0, max: 5 },
   { min: 5, max: 8 },
   { min: 8, max: 12 },
 ] as const
@@ -419,7 +425,7 @@ function buildWorld(spec: WorldSpec): World {
         number: 1,
         title: 'Strings of the swamps',
         kind: 'strings',
-        // Les notes corde par corde : une partie de 2 minutes pour chacune des six cordes.
+        // Les notes corde par corde, à vide comprise : une partie de 2 minutes pour chacune des six cordes.
         levels: ALL_STRINGS.map((stringIndex) => ({
           games: 1,
           level: paced({
@@ -568,5 +574,5 @@ export function bossLevelIndex(world: World): number {
   return WORLD_OFFSETS[WORLDS.indexOf(world)] + worldLevels(world).length - NECK_OF_MADNESS.length
 }
 
-/** Tout le manche (toutes les cordes, cases 1 à 12), à l'allure du palier 4 : le terrain du boss final. */
+/** Tout le manche (toutes les cordes, des cordes à vide à la case 12), à l'allure du palier 4 : le terrain du boss final. */
 export const FULL_NECK_LEVEL: LevelConfig = getLevel(levelIndexOf('neck-1'))

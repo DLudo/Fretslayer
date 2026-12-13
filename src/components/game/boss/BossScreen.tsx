@@ -53,6 +53,7 @@ import {
 } from '@/game/boss'
 import type { GuessResult } from '@/game/engine/types'
 import { coinShareOf, TIERS, WORLD, type World } from '@/game/levels/levels'
+import { fretName } from '@/game/fretboard/frets'
 import { createNeckLayout } from '@/game/fretboard/geometry'
 import type { BoardProjection } from '@/game/fretboard/projection'
 import { useKeyboardControls } from '@/game/input/useKeyboardControls'
@@ -178,7 +179,11 @@ export function BossScreen({
   const boss = useBossGame({ world, setup })
   const { state, start, press, release, suspend, resume } = boss
   const playing = state.phase === 'playing'
-  const layout = useMemo(() => createNeckLayout({ tuning: boss.tuning }), [boss.tuning])
+  // Cordes à vide comprises : leur couloir monte à gauche du sillet.
+  const layout = useMemo(
+    () => createNeckLayout({ tuning: boss.tuning, openStrings: true }),
+    [boss.tuning],
+  )
   // Sur écran tactile, sans clavier, on joue au piano.
   const touch = useTouchDevice()
   // Au piano, un cinquième de la scène reste à la piste des fantômes.
@@ -637,7 +642,7 @@ export function BossScreen({
         )}
         <p className="sr-only" aria-live="polite">
           {announced
-            ? `${announced.bonus ? (announced.onBeat ? 'Note bonus' : `Note bonus, ${bonusPlace}`) : 'Ensuite'} : corde ${stringNumber(boss.tuning, announced.stringIndex)}, case ${announced.fret}` +
+            ? `${announced.bonus ? (announced.onBeat ? 'Note bonus' : `Note bonus, ${bonusPlace}`) : 'Ensuite'} : corde ${stringNumber(boss.tuning, announced.stringIndex)}, ${fretName(announced.fret)}` +
               (announced.loot ? `, elle porte : ${itemInfo(announced.loot).name}` : '')
             : ''}
         </p>

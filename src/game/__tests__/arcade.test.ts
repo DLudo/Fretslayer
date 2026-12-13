@@ -129,13 +129,13 @@ describe('arcade : allure de la partie', () => {
 })
 
 describe('arcade : niveau', () => {
-  it('dure une minute sur tout le manche, autant de notes qu’en permet l’allure', () => {
+  it('dure une minute sur tout le manche, cordes à vide comprises, autant de notes qu’en permet l’allure', () => {
     const level = arcadeLevel(2000)
     expect(level).toMatchObject({
       id: ARCADE_LEVEL_ID,
       title: 'Arcade',
       durationMs: 60_000,
-      frets: { min: 1, max: 12 },
+      frets: { min: 0, max: 12 },
       strings: [0, 1, 2, 3, 4, 5],
       targetCount: notesForPace(60_000, 2000),
     })

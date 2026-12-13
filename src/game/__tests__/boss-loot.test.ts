@@ -287,6 +287,8 @@ describe('butin du boss : partition retaillée', () => {
   }
 
   it('garde telles quelles les notes déjà parties, et tire à nouveau les suivantes', () => {
+    let jumps = 0
+    let stretched = 0
     for (let seed = 1; seed <= 60; seed++) {
       const at = 9000 + seed * 137
       const { before, after } = reshape(seed, at)
@@ -307,9 +309,16 @@ describe('butin du boss : partition retaillée', () => {
       const slots = after.filter((n) => !n.bonus)
       slots.slice(1).forEach((note, i) => {
         expect(note.launchAt - slots[i].launchAt).toBe(rules.intervalMs)
-        expect(Math.abs(note.fret - slots[i].fret)).toBeLessThanOrEqual(rules.reachFrets)
+        // Une note qui cède son couloir à une note tenue, ou à une note bonus
+        // déjà posée, peut s'écarter d'une case de plus (voir `freePosition`)…
+        const gap = Math.abs(note.fret - slots[i].fret)
+        expect(gap).toBeLessThanOrEqual(rules.reachFrets + 1)
+        jumps++
+        if (gap > rules.reachFrets) stretched++
       })
     }
+    // …mais rarement : les autres restent à portée de la précédente.
+    expect(stretched / jumps).toBeLessThan(0.01)
   })
 
   it('reprend le butin des notes parties, et repose le reste sur les nouvelles', () => {

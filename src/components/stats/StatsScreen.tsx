@@ -52,7 +52,8 @@ function windowCaption(games: number): string {
  */
 export function StatsScreen({ onBack, onPlay }: StatsScreenProps): ReactNode {
   const stats = useFretboardStats()
-  const layout = useMemo(() => createNeckLayout({ tuning: STANDARD_TUNING }), [])
+  // Les cordes à vide ont leur pastille, à gauche du sillet.
+  const layout = useMemo(() => createNeckLayout({ tuning: STANDARD_TUNING, openStrings: true }), [])
   const positions = useMemo(() => boardPositions(LEVELS), [])
   const masteries = useMemo(() => masteryMap(stats), [stats])
   const summary = useMemo(() => summarize(stats, positions), [stats, positions])

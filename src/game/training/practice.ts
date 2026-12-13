@@ -1,5 +1,6 @@
 import { GAME_FEEL } from '@/game/config'
 import type { FretPosition } from '@/game/engine/types'
+import { NECK_FRETS, OPEN_FRET } from '@/game/fretboard/frets'
 import { allowsPosition, paceRating, type LevelConfig } from '@/game/levels/levels'
 import { isSharp, NATURAL_PCS, toPitchClass, type PitchClass } from '@/game/music/notes'
 import { STANDARD_TUNING, type Tuning } from '@/game/music/tuning'
@@ -26,7 +27,7 @@ export interface PracticeSettings {
   favored: readonly PitchClass[]
   /** Cordes jouées (0 = Mi grave). */
   strings: readonly number[]
-  /** Cases jouées, incluses. */
+  /** Cases jouées, incluses (0 : les cordes à vide). */
   frets: { min: number; max: number }
   /** Triades et parcours de gamme, quand toutes les notes sont au programme. */
   triads: boolean
@@ -37,7 +38,7 @@ export const PRACTICE_LIMITS = {
   reactionMs: { min: 1000, max: 15000, step: 500 },
   counts: [20, 30, 50, 100],
   lives: [null, 5, 3, 1],
-  frets: { min: 1, max: 12 },
+  frets: NECK_FRETS,
   /** Notes distinctes qu'il faut au moins dans le périmètre : en deçà, la séance se devine. */
   minNotes: 2,
 } as const
@@ -51,7 +52,7 @@ export const DEFAULT_PRACTICE: PracticeSettings = {
   sharps: false,
   favored: ALL_PCS,
   strings: [0, 1, 2, 3, 4, 5],
-  frets: { min: 1, max: 12 },
+  frets: { ...NECK_FRETS },
   triads: true,
 }
 
@@ -154,8 +155,11 @@ export function parsePractice(raw: string | null): PracticeSettings {
     const favored = ints(data.favored, 11)
     const strings = ints(data.strings, 5)
     const frets = data.frets as Partial<PracticeSettings['frets']> | undefined
-    const min = Number.isInteger(frets?.min) ? clamp(frets!.min!, 1, 12) : 1
-    const max = Number.isInteger(frets?.max) ? clamp(frets!.max!, min, 12) : 12
+    const limits = PRACTICE_LIMITS.frets
+    const min = Number.isInteger(frets?.min)
+      ? clamp(frets!.min!, limits.min, limits.max)
+      : limits.min
+    const max = Number.isInteger(frets?.max) ? clamp(frets!.max!, min, limits.max) : limits.max
     return {
       reactionMs: reaction,
       count: counts.includes(data.count as number)
@@ -175,10 +179,35 @@ export function parsePractice(raw: string | null): PracticeSettings {
   }
 }
 
-/** Derniers réglages de séance, gardés d'une visite à l'autre. */
+/**
+ * Relit des réglages enregistrés avant les cordes à vide : la case 1 y était
+ * la première du manche, et une séance qui en partait part désormais du
+ * sillet, cordes à vide comprises (« Tout le manche », « 1 à 5 » devenu « 0 à 5 »).
+ */
+export function parseLegacyPractice(raw: string | null): PracticeSettings {
+  const settings = parsePractice(raw)
+  if (raw === null || settings.frets.min !== 1) return settings
+  return { ...settings, frets: { ...settings.frets, min: OPEN_FRET } }
+}
+
+/** Clé des réglages d'avant les cordes à vide (voir `parseLegacyPractice`). */
+const LEGACY_PRACTICE_KEY = 'fretslayer.custom-practice.v1'
+
+function readLegacyPractice(): PracticeSettings {
+  try {
+    return parseLegacyPractice(window.localStorage.getItem(LEGACY_PRACTICE_KEY))
+  } catch {
+    return DEFAULT_PRACTICE
+  }
+}
+
+/**
+ * Derniers réglages de séance, gardés d'une visite à l'autre ; faute d'en
+ * avoir de récents, ceux d'avant les cordes à vide, relus une fois.
+ */
 const practice = createStoredState<PracticeSettings>(
-  'fretslayer.custom-practice.v1',
-  parsePractice,
+  'fretslayer.custom-practice.v2',
+  (raw) => (raw === null ? readLegacyPractice() : parsePractice(raw)),
   DEFAULT_PRACTICE,
 )
 

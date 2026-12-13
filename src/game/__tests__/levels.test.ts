@@ -45,7 +45,7 @@ describe('monde Hope Smasher (palier 4)', () => {
     expect(WORLD).toMatchObject({ tier: 4, tiers: 6, targetReactionMs: 4650 })
   })
 
-  it('maîtrise les notes corde par corde : six cordes, une partie de 2 minutes chacune', () => {
+  it('maîtrise les notes corde par corde, à vide comprise : six cordes, une partie de 2 minutes chacune', () => {
     const [strings] = WORLD.stages
     expect(strings.levels.map(({ level }) => level.strings)).toEqual([[0], [1], [2], [3], [4], [5]])
     for (const { level, games } of strings.levels) {
@@ -53,17 +53,17 @@ describe('monde Hope Smasher (palier 4)', () => {
       expect(level).toMatchObject({
         durationMs: 120_000,
         targetCount: 24,
-        frets: { min: 1, max: 12 },
+        frets: { min: 0, max: 12 },
       })
     }
     expect(strings.levels[0].level.title).toBe('Corde de Mi grave')
     expect(strings.levels[5].level.title).toBe('Corde de Mi aigu')
   })
 
-  it('puis position par position : dix parties de 45 s sur les cases 1–5, 5–8 et 8–12', () => {
+  it('puis position par position : dix parties de 45 s sur les cases 0–5 (cordes à vide comprises), 5–8 et 8–12', () => {
     const positions = WORLD.stages[1].levels
     expect(positions.map(({ level }) => level.frets)).toEqual([
-      { min: 1, max: 5 },
+      { min: 0, max: 5 },
       { min: 5, max: 8 },
       { min: 8, max: 12 },
     ])

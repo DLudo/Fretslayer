@@ -355,7 +355,8 @@ describe('Nightmares Bearer : cauchemars récurrents', () => {
   it('pèse deux fois plus lourd sur les notes fragiles, qui rapportent 30 % de plus', () => {
     const hero = perks({ hero: 'nightmares-bearer', heroFocus: weak })
     const pool = heroPool(TEST_LEVEL, tuning, hero)
-    expect(pool.positions).toHaveLength(72)
+    // Tout le manche : six cordes, de la corde à vide à la case 12.
+    expect(pool.positions).toHaveLength(78)
     expect(pool.weights.filter((w) => w === 2)).toHaveLength(2)
     expect(heroFactor(hero, note(1, 0, 1), 900, { assisted: false })).toBe(1.3)
     expect(heroFactor(hero, note(1, 0, 2), 900, { assisted: false })).toBe(1)

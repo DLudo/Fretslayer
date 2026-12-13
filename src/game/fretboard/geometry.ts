@@ -93,8 +93,9 @@ export interface NeckLayoutOptions {
   /** Marges autour de la touche (mm) — la marge basse accueille les numéros de frettes. */
   padding?: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>
   /**
-   * Cordes à vide jouables (Learning basics) : la case 0 se place à gauche du
-   * sillet, dans une marge élargie d'autant. Sans elles, la case 0 tombe sur le sillet.
+   * Cordes à vide jouables (tous les modes de jeu, Learning basics, carte des
+   * statistiques) : la case 0 se place à gauche du sillet, dans une marge
+   * élargie d'autant. Sans elles, la case 0 tombe sur le sillet.
    */
   openStrings?: boolean
 }
@@ -103,6 +104,8 @@ export interface NeckLayout {
   spec: NeckSpec
   tuning: Tuning
   highStringOnTop: boolean
+  /** Cordes à vide jouables : leur case 0 se tient à gauche du sillet (voir `NeckLayoutOptions.openStrings`). */
+  openStrings: boolean
   /** Cadre de rendu (mm), à utiliser tel quel comme viewBox SVG. */
   viewBox: Box
   /** Contour trapézoïdal de la touche (sillet exclu), sens horaire depuis le haut-gauche. */
@@ -235,6 +238,7 @@ export function createNeckLayout(options: NeckLayoutOptions = {}): NeckLayout {
     spec,
     tuning,
     highStringOnTop,
+    openStrings: options.openStrings ?? false,
     viewBox,
     outline,
     nut: { x0: -spec.nutThickness, x1: 0, halfWidth: nutHalf },

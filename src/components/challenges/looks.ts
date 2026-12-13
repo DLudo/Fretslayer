@@ -19,6 +19,7 @@ import {
   type Challenge,
   type ChallengeGrade,
 } from '@/game/challenges'
+import { NECK_FRETS } from '@/game/fretboard/frets'
 import { noteName } from '@/game/music/notes'
 import { pitchClassAt, STANDARD_TUNING } from '@/game/music/tuning'
 
@@ -75,7 +76,7 @@ export function challengeTraits(challenge: Challenge): ChallengeTrait[] {
       label: `Cordes ${terrain.strings.map(stringName).join(', ')}`,
     })
   }
-  if (terrain.frets.min > 1 || terrain.frets.max < 12) {
+  if (terrain.frets.min > NECK_FRETS.min || terrain.frets.max < NECK_FRETS.max) {
     traits.push({
       id: 'frets',
       icon: Ruler,
