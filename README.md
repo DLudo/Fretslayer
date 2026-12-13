@@ -149,7 +149,7 @@ src/
 │  ├─ arcade/               arcade : allure du joueur (temps moyen et réussite), niveau d'une minute
 │  ├─ training/             Training camp : leçons du Learning basics, réglages de Custom practice, avancée et niveau retenus
 │  ├─ stats/                statistiques : réponses retenues par case, maîtrise, bilan
-│  ├─ items/                objets : catalogue, achat et réserve, effets en partie
+│  ├─ items/                objets : catalogue, achat et réserve, kit des consommables commun aux deux moteurs (départ, butin)
 │  ├─ heroes/               héros : catalogue, déblocage (boss vaincus), choix conservé, bonus de partie
 │  ├─ session/              séance de jeu : départ d'une partie ou d'un combat (consommables, héros, butin), solde (pièces, étoiles, records)
 │  ├─ sim/                  parties simulées pour l'équilibrage (joueurs types, horloge virtuelle)

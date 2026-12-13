@@ -3,7 +3,8 @@ import type { Inventory } from '@/game/coins'
 import { ITEM_RULES } from '@/game/config'
 import type { Perks } from '@/game/engine/types'
 import { heroPerksFor, type HeroId } from '@/game/heroes'
-import { CONSUMABLES, isArmed, perksFor, revealMsFor, type ConsumableId } from '@/game/items'
+import { CONSUMABLES, perksFor, type ConsumableId } from '@/game/items'
+import { BOSS_ITEMS, CLASSIC_ITEMS, scoreBoostOf } from '@/game/items/effects'
 import type { LevelConfig } from '@/game/levels/levels'
 import { guardianBeaten, type Progress } from '@/game/progress'
 import { boardPositions, partitionPositions, type FretboardStats } from '@/game/stats'
@@ -16,24 +17,6 @@ import { boardPositions, partitionPositions, type FretboardStats } from '@/game/
 export const START_CONSUMABLES: readonly ConsumableId[] = CONSUMABLES.map((item) => item.id).filter(
   (id) => id !== 'pick',
 )
-
-/**
- * Butin possible : tout consommable qui n'agit pas déjà sur la partie, ni le
- * médiator s'il en veille déjà un.
- */
-function lootPool(inventory: Inventory, used: readonly ConsumableId[]): ConsumableId[] {
-  return CONSUMABLES.map((item) => item.id).filter(
-    (id) => !used.includes(id) && !(id === 'pick' && isArmed(inventory, 'pick')),
-  )
-}
-
-/** Lampes en surchauffe : elles multiplient le score affiché et ses pièces, pas les étoiles. */
-const scoreBoostOf = (used: readonly ConsumableId[]) =>
-  used.includes('lamps') ? ITEM_RULES.lamps.scoreMultiplier : 1
-
-/** Bière : chance d'une triade (partie classique) ou d'une note bonus (boss) multipliée. */
-const chanceOf = (used: readonly ConsumableId[]) =>
-  used.includes('beer') ? ITEM_RULES.beer.triadChanceMultiplier : 1
 
 /** Ce que toute préparation demande : l'inventaire, les consommables dépensés, les statistiques. */
 interface LoadoutInput {
@@ -111,22 +94,19 @@ export function classicLoadout({
     perks: {
       ...upgrades,
       ...heroPerksFor(hero, level, stats, random),
-      // Médiator neuf : il veille sur la partie, et ne se consume que s'il sert.
-      revive: isArmed(inventory, 'pick'),
-      revealMs: revealMsFor(inventory, used.includes('strings')),
-      triadChance: chanceOf(used),
-      echo: used.includes('echo'),
+      // Médiator neuf (il veille sans se consumer), cordes neuves, bière, écho.
+      ...CLASSIC_ITEMS.armed(inventory, used),
       // Répit : le combo dure plus longtemps, en plus des amplis.
       comboBonusMs: upgrades.comboBonusMs + (level.modifiers?.comboBonusMs ?? 0),
       partition,
       focus,
       // Butin : tout consommable qui n'agit pas déjà sur la partie peut tomber,
       // et s'applique aussitôt remporté (sans passer par l'inventaire).
-      loot: {
-        pool: lootPool(inventory, used),
-        partition: partitionPositions(stats, board, ITEM_RULES.partition.notes, random),
-        revealMs: revealMsFor(inventory, true),
-      },
+      loot: CLASSIC_ITEMS.loot(
+        inventory,
+        used,
+        partitionPositions(stats, board, ITEM_RULES.partition.notes, random),
+      ),
     },
   }
 }
@@ -155,25 +135,22 @@ export function bossLoadout({
   const positions = used.includes('partition')
     ? partitionPositions(stats, board, ITEM_RULES.partition.notes, random)
     : undefined
+  // Médiator neuf (il veille sans se consumer), cordes neuves, écho ; la
+  // bière, elle, agit sur la partition, à sa création.
+  const { bonusChance, ...armed } = BOSS_ITEMS.armed(inventory, used)
   return {
     scoreBoost: scoreBoostOf(used),
     loadout: {
-      perks: {
-        ...NO_BOSS_PERKS,
-        // Le médiator veille sans se consumer : il ne part que s'il sert.
-        revive: isArmed(inventory, 'pick'),
-        echo: used.includes('echo'),
-        revealMs: revealMsFor(inventory, used.includes('strings')),
-      },
+      perks: { ...NO_BOSS_PERKS, ...armed },
       positions,
-      bonusChance: chanceOf(used),
+      bonusChance,
       // Butin : comme en partie classique, tout consommable qui n'agit pas déjà
       // sur le combat peut tomber, et s'applique aussitôt remporté.
-      loot: {
-        pool: lootPool(inventory, used),
-        partition: partitionPositions(stats, board, ITEM_RULES.partition.notes, random),
-        revealMs: revealMsFor(inventory, true),
-      },
+      loot: BOSS_ITEMS.loot(
+        inventory,
+        used,
+        partitionPositions(stats, board, ITEM_RULES.partition.notes, random),
+      ),
     },
   }
 }
