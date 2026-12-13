@@ -1,7 +1,7 @@
-import { ITEM_RULES } from '@/game/config'
 import { pick, type Random } from '@/game/engine/challenge'
 import { planLoot } from '@/game/engine/loot'
 import type { ConsumableId } from '@/game/items/catalog'
+import { BOSS_ITEMS } from '@/game/items/effects'
 import type { BossNote, BossPerks } from './types'
 
 /** Un consommable du butin d'un combat, et le rang de la note du boss qui le porte. */
@@ -13,28 +13,14 @@ export interface BossLootDrop {
 
 /**
  * Consommables qui changeraient encore quelque chose s'ils tombaient : ceux de
- * `pool` (la réserve du butin) dont l'effet n'agit pas déjà sur le combat.
+ * `pool` (la réserve du butin) dont l'effet n'agit pas déjà sur le combat
+ * (voir le kit des consommables, `BOSS_ITEMS`).
  */
 export function bossLootCandidates(
   perks: BossPerks,
   pool: readonly ConsumableId[],
 ): ConsumableId[] {
-  return pool.filter((id) => {
-    switch (id) {
-      case 'lamps':
-        return perks.scoreFactor === 1
-      case 'partition':
-        return perks.partition.length === 0 && perks.loot.partition.length > 0
-      case 'pick':
-        return !perks.revive
-      case 'strings':
-        return perks.loot.revealMs > 0 && perks.revealMs === 0
-      case 'beer':
-        return perks.bonusChance === 1
-      case 'echo':
-        return !perks.echo
-    }
-  })
+  return BOSS_ITEMS.candidates(perks, pool)
 }
 
 /**
@@ -95,26 +81,14 @@ export function placeBossLoot(
 }
 
 /**
- * Applique un consommable remporté, sur-le-champ et pour le reste du combat.
- * Les cordes neuves s'arment (elles se déclencheront à la vie basse, aussitôt
- * si elle l'est déjà) ; bière et partoche changent les notes pas encore
- * parties, que `useBossGame` retaille (voir `BossState.reshapeDue`).
+ * Applique un consommable remporté, sur-le-champ et pour le reste du combat
+ * (voir `BOSS_ITEMS`). Les cordes neuves s'arment (elles se déclencheront à la
+ * vie basse, aussitôt si elle l'est déjà) ; bière et partoche changent les
+ * notes pas encore parties, que `useBossGame` retaille (voir
+ * `BossState.reshapeDue`).
  */
 export function applyBossLoot(perks: BossPerks, id: ConsumableId): BossPerks {
-  switch (id) {
-    case 'lamps':
-      return { ...perks, scoreFactor: ITEM_RULES.lamps.scoreMultiplier }
-    case 'partition':
-      return { ...perks, partition: perks.loot.partition }
-    case 'pick':
-      return { ...perks, revive: true }
-    case 'strings':
-      return { ...perks, revealMs: perks.loot.revealMs }
-    case 'beer':
-      return { ...perks, bonusChance: ITEM_RULES.beer.triadChanceMultiplier }
-    case 'echo':
-      return { ...perks, echo: true }
-  }
+  return BOSS_ITEMS.apply(perks, id)
 }
 
 /** Le consommable change la partition à venir : elle est à retailler. */

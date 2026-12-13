@@ -1,5 +1,6 @@
-import { ITEM_RULES, LOOT_RULES } from '@/game/config'
+import { LOOT_RULES } from '@/game/config'
 import type { ConsumableId } from '@/game/items/catalog'
+import { CLASSIC_ITEMS } from '@/game/items/effects'
 import type { LevelConfig } from '@/game/levels/levels'
 import { pick, type Random } from './challenge'
 import type { GuessResult, Perks } from './types'
@@ -35,26 +36,11 @@ export function planLoot(
 
 /**
  * Consommables qui changeraient encore quelque chose s'ils tombaient : ceux de
- * la réserve du butin dont l'effet n'agit pas déjà sur la partie.
+ * la réserve du butin dont l'effet n'agit pas déjà sur la partie (voir le kit
+ * des consommables, `CLASSIC_ITEMS`).
  */
 export function lootCandidates(perks: Perks, revived: boolean): ConsumableId[] {
-  return perks.loot.pool.filter((id) => {
-    switch (id) {
-      case 'lamps':
-        return perks.scoreFactor === 1
-      case 'partition':
-        return perks.partition.length === 0 && perks.loot.partition.length > 0
-      case 'pick':
-        return !perks.revive && !revived
-      case 'strings':
-        // Une fois armées, elles ne retombent plus : elles n'agissent qu'une fois par partie.
-        return perks.loot.revealMs > 0 && perks.revealMs === 0
-      case 'beer':
-        return perks.triadChance === 1
-      case 'echo':
-        return !perks.echo
-    }
-  })
+  return CLASSIC_ITEMS.candidates(perks, perks.loot.pool, revived)
 }
 
 /**
@@ -76,22 +62,10 @@ export function rollLoot(
 
 /**
  * Applique un consommable remporté, sur-le-champ et pour le reste de la
- * partie. Les cordes neuves s'arment : elles se déclencheront au premier
- * danger, aussitôt si la partie y est déjà (voir `revealStrings`).
+ * partie (voir `CLASSIC_ITEMS`). Les cordes neuves s'arment : elles se
+ * déclencheront au premier danger, aussitôt si la partie y est déjà (voir
+ * `revealStrings`).
  */
 export function applyLoot(perks: Perks, id: ConsumableId): Perks {
-  switch (id) {
-    case 'lamps':
-      return { ...perks, scoreFactor: ITEM_RULES.lamps.scoreMultiplier }
-    case 'partition':
-      return { ...perks, partition: perks.loot.partition }
-    case 'pick':
-      return { ...perks, revive: true }
-    case 'strings':
-      return { ...perks, revealMs: perks.loot.revealMs }
-    case 'beer':
-      return { ...perks, triadChance: ITEM_RULES.beer.triadChanceMultiplier }
-    case 'echo':
-      return { ...perks, echo: true }
-  }
+  return CLASSIC_ITEMS.apply(perks, id)
 }
