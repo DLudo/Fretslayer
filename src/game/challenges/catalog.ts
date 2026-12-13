@@ -19,8 +19,12 @@ export const CHALLENGE_GRADES: Readonly<Record<ChallengeGrade, { label: string; 
   'expert-plus': { label: 'Expert+', rank: 3 },
 }
 
-/** Intensité maximale d'un challenge (voir `Challenge.level`). */
+/** Niveau maximal d'un challenge (voir `Challenge.level`). */
 export const MAX_CHALLENGE_LEVEL = 10
+
+/** Rang d'un niveau : 1 à 3, Normal ; 4 à 6, Difficile ; 7 et 8, Expert ; 9 et 10, Expert+. */
+export const gradeOfLevel = (level: number): ChallengeGrade =>
+  level <= 3 ? 'normal' : level <= 6 ? 'hard' : level <= 8 ? 'expert' : 'expert-plus'
 
 /** Style de la musique d'un challenge, qui en dicte le groove (voir `@/audio/music`). */
 export type MusicStyle =
@@ -95,8 +99,12 @@ export interface Challenge {
   epithet: string
   /** Ce qui attend le joueur, en une ou deux phrases. */
   description: string
+  /** Rang de difficulté, qui découle du niveau (`gradeOfLevel`). */
   grade: ChallengeGrade
-  /** Intensité, de 1 à `MAX_CHALLENGE_LEVEL` : elle départage les challenges d'une même difficulté. */
+  /**
+   * Niveau de difficulté, de 1 à `MAX_CHALLENGE_LEVEL`, mesuré sur les
+   * partitions du boss (`challengeDifficulty`) : le boss du palier 6 vaut 2.
+   */
   level: number
   song: ChallengeSong
   /** Écart entre deux notes du boss, en temps de la musique. */
@@ -109,20 +117,25 @@ export interface Challenge {
   heroTier?: number
 }
 
+/** Un challenge tel qu'on le décrit : son rang découle de son niveau. */
+type ChallengeSpec = Omit<Challenge, 'grade'>
+
 const ALL_STRINGS = [0, 1, 2, 3, 4, 5] as const
 const ALL_FRETS = { min: 1, max: 12 } as const
 const FULL_NECK: ChallengeTerrain = { strings: ALL_STRINGS, frets: ALL_FRETS }
 
-/** Challenges, du plus abordable au plus redoutable. */
-export const CHALLENGES: readonly Challenge[] = [
+/**
+ * Challenges, du plus abordable au plus redoutable : leur niveau est mesuré
+ * sur leurs partitions (`challengeDifficulty`), et leur rang en découle.
+ */
+const SPECS: readonly ChallengeSpec[] = [
   {
     id: 'carrion-rider',
     name: 'Carrion Rider',
     epithet: 'Le cavalier des charognes',
     description:
       'Il chevauche un heavy galopant, une note par mesure seulement, mais presque chacune est suivie d’une note bonus. Un festin de points pour qui tient la cadence.',
-    grade: 'normal',
-    level: 3,
+    level: 2,
     song: {
       title: 'Galop des charognes',
       style: 'gallop',
@@ -136,24 +149,42 @@ export const CHALLENGES: readonly Challenge[] = [
     twists: { bonusChance: 0.75 },
   },
   {
-    id: 'sludge-leviathan',
-    name: 'Sludge Leviathan',
-    epithet: 'Le colosse de la vase',
+    id: 'shrieking-widow',
+    name: 'Shrieking Widow',
+    epithet: 'La veuve hurlante',
     description:
-      'Remonté du fond du marais, il ne connaît que les trois cordes graves. Ses notes s’étirent, lourdes comme la boue : tiens-les sans lâcher celles qui suivent.',
-    grade: 'normal',
+      'Ses cris ne montent que dans l’aigu : tout se joue entre les cases 7 et 12, sur un thrash effréné, une note tous les trois temps, qui fait le tour de la mesure.',
+    level: 3,
+    song: {
+      title: 'Le cri de la veuve',
+      style: 'thrash',
+      bpm: 184,
+      rootMidi: 40,
+      progression: [0, 0, 1, 0, 0, 0, 6, 5],
+    },
+    beatsPerNote: 3,
+    flawlessSeconds: 60,
+    terrain: { strings: ALL_STRINGS, frets: { min: 7, max: 12 } },
+    twists: {},
+  },
+  {
+    id: 'hymn-strangler',
+    name: 'Hymn Strangler',
+    epithet: 'L’étrangleur d’hymnes',
+    description:
+      'Il étouffe ses accords jusqu’au dernier souffle : près d’une note sur deux se tient une mesure entière, pendant que les suivantes déboulent sur un d-beat crasseux.',
     level: 4,
     song: {
-      title: 'Sous la vase',
-      style: 'doom',
-      bpm: 72,
-      rootMidi: 36,
-      progression: [0, 0, 3, 1],
+      title: 'Hymne étranglé',
+      style: 'dbeat',
+      bpm: 140,
+      rootMidi: 38,
+      progression: [0, 0, 5, 3],
     },
-    beatsPerNote: 1,
+    beatsPerNote: 2,
     flawlessSeconds: 60,
-    terrain: { strings: [0, 1, 2], frets: ALL_FRETS },
-    twists: { holdChance: 0.4, holdBeats: 4 },
+    terrain: FULL_NECK,
+    twists: { holdChance: 0.5, holdBeats: 4 },
   },
   {
     id: 'malignant-monstrosity',
@@ -161,7 +192,6 @@ export const CHALLENGES: readonly Challenge[] = [
     epithet: 'Ancien boss du palier 7',
     description:
       'Une masse informe qui avance au groove, une note par temps, sur tout le manche. Vaincs-la pour rallier son pouvoir : l’anneau de trois secondes.',
-    grade: 'hard',
     level: 5,
     song: {
       title: 'Groove malin',
@@ -177,44 +207,23 @@ export const CHALLENGES: readonly Challenge[] = [
     heroTier: 7,
   },
   {
-    id: 'shrieking-widow',
-    name: 'Shrieking Widow',
-    epithet: 'La veuve hurlante',
+    id: 'sludge-leviathan',
+    name: 'Sludge Leviathan',
+    epithet: 'Le colosse de la vase',
     description:
-      'Ses cris ne montent que dans l’aigu : tout se joue entre les cases 7 et 12, sur un thrash effréné, une note tous les deux temps.',
-    grade: 'hard',
-    level: 6,
-    song: {
-      title: 'Le cri de la veuve',
-      style: 'thrash',
-      bpm: 184,
-      rootMidi: 40,
-      progression: [0, 0, 1, 0, 0, 0, 6, 5],
-    },
-    beatsPerNote: 2,
-    flawlessSeconds: 60,
-    terrain: { strings: ALL_STRINGS, frets: { min: 7, max: 12 } },
-    twists: {},
-  },
-  {
-    id: 'hymn-strangler',
-    name: 'Hymn Strangler',
-    epithet: 'L’étrangleur d’hymnes',
-    description:
-      'Il étouffe ses accords jusqu’au dernier souffle : près d’une note sur deux se tient une mesure entière, pendant que les suivantes déboulent sur un d-beat crasseux.',
-    grade: 'expert',
+      'Remonté du fond du marais, il ne connaît que les trois cordes graves. Ses notes s’étirent, lourdes comme la boue : tiens-les sans lâcher celles qui suivent.',
     level: 7,
     song: {
-      title: 'Hymne étranglé',
-      style: 'dbeat',
-      bpm: 160,
-      rootMidi: 38,
-      progression: [0, 0, 5, 3],
+      title: 'Sous la vase',
+      style: 'doom',
+      bpm: 72,
+      rootMidi: 36,
+      progression: [0, 0, 3, 1],
     },
-    beatsPerNote: 2,
+    beatsPerNote: 1,
     flawlessSeconds: 60,
-    terrain: FULL_NECK,
-    twists: { holdChance: 0.5, holdBeats: 4 },
+    terrain: { strings: [0, 1, 2], frets: ALL_FRETS },
+    twists: { holdChance: 0.4, holdBeats: 4 },
   },
   {
     id: 'rust-hierophant',
@@ -222,7 +231,6 @@ export const CHALLENGES: readonly Challenge[] = [
     epithet: 'Le grand prêtre de rouille',
     description:
       'Une liturgie mécanique, sans le moindre dièse. Mais la machine ne ralentit jamais : une note par temps, jamais deux fois de suite sur la même case.',
-    grade: 'expert',
     level: 7,
     song: {
       title: 'Liturgie d’acier',
@@ -234,15 +242,14 @@ export const CHALLENGES: readonly Challenge[] = [
     beatsPerNote: 1,
     flawlessSeconds: 60,
     terrain: { ...FULL_NECK, naturalsOnly: true },
-    twists: {},
+    twists: { holdChance: 0.08 },
   },
   {
     id: 'spine-twister',
     name: 'Spine Twister',
     epithet: 'Le tordeur d’échines',
     description:
-      'Ses notes sautent d’un bout à l’autre du manche, jusqu’à neuf cases d’écart, sur des riffs djent désaxés. L’œil doit voyager aussi vite que les doigts.',
-    grade: 'expert',
+      'Ses notes sautent d’un bout à l’autre du manche, jusqu’à sept cases d’écart, sur des riffs djent désaxés. L’œil doit voyager aussi vite que les doigts.',
     level: 8,
     song: {
       title: 'Vertèbres',
@@ -254,7 +261,7 @@ export const CHALLENGES: readonly Challenge[] = [
     beatsPerNote: 1,
     flawlessSeconds: 60,
     terrain: FULL_NECK,
-    twists: { reachFrets: 9 },
+    twists: { reachFrets: 7 },
   },
   {
     id: 'mentor-of-satan',
@@ -262,7 +269,6 @@ export const CHALLENGES: readonly Challenge[] = [
     epithet: 'Ancien boss du palier 8',
     description:
       'Un trémolo glacial, une note par temps, sans répit, sur tout le manche. Vaincs-le pour rallier son pouvoir : l’épreuve ultime.',
-    grade: 'expert-plus',
     level: 9,
     song: {
       title: 'Messe noire',
@@ -283,7 +289,6 @@ export const CHALLENGES: readonly Challenge[] = [
     epithet: 'Le souverain de l’abîme',
     description:
       'Double pédale et blasts déchaînés : la cadence la plus rapide du jeu, et des notes tenues pour corser le tout. Le dernier rempart de Neckslayer.',
-    grade: 'expert-plus',
     level: 10,
     song: {
       title: 'Trône de l’abîme',
@@ -298,6 +303,11 @@ export const CHALLENGES: readonly Challenge[] = [
     twists: { holdChance: 0.25 },
   },
 ]
+
+export const CHALLENGES: readonly Challenge[] = SPECS.map((spec) => ({
+  ...spec,
+  grade: gradeOfLevel(spec.level),
+}))
 
 const BY_ID = new Map(CHALLENGES.map((challenge) => [challenge.id, challenge]))
 

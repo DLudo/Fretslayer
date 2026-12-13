@@ -198,9 +198,9 @@ describe('mode Challenges : partitions', () => {
     const { notes } = chartOf('hymn-strangler')
     const held = notes.filter((note) => note.holdMs)
     expect(held.length).toBeGreaterThan(10)
-    // Une mesure entière à 160 BPM : 1,5 s.
-    for (const note of held) expect(note.holdMs).toBe(1500)
-    expect(challengeHoldMs(challengeById('hymn-strangler'))).toBe(1500)
+    // Une mesure entière à 140 BPM : 1,71 s.
+    for (const note of held) expect(note.holdMs).toBe(1714)
+    expect(challengeHoldMs(challengeById('hymn-strangler'))).toBe(1714)
     // Par défaut, deux notes de la cadence.
     expect(challengeHoldMs(challengeById('malignant-monstrosity'))).toBe(1250)
   })
@@ -220,7 +220,7 @@ describe('mode Challenges : partitions', () => {
     const { notes } = chartOf('spine-twister')
     const jumps = notes.slice(1).map((note, i) => Math.abs(note.fret - notes[i].fret))
     expect(Math.max(...jumps)).toBeGreaterThan(BOSS_RULES.reachFrets)
-    expect(Math.max(...jumps)).toBeLessThanOrEqual(9)
+    expect(Math.max(...jumps)).toBeLessThanOrEqual(7)
   })
 
   it('juge le combat sur la vie du boss du challenge', () => {

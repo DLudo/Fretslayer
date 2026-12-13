@@ -3,6 +3,7 @@ export {
   CHALLENGES,
   challengeById,
   challengeOfHero,
+  gradeOfLevel,
   isChallengeId,
   MAX_CHALLENGE_LEVEL,
   MUSIC_STYLES,
@@ -14,6 +15,16 @@ export {
   type ChallengeTwists,
   type MusicStyle,
 } from './catalog'
+export {
+  challengeDifficulty,
+  challengeLoad,
+  chartLoad,
+  levelOfIndex,
+  loadIndex,
+  referenceLoad,
+  worldBossLoad,
+  type ChartLoad,
+} from './difficulty'
 export {
   beatenCount,
   challengeBeaten,

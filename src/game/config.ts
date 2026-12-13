@@ -392,6 +392,29 @@ export const CHALLENGE_RULES = {
   onBeatBelowMs: 1300,
   distinctFretBelowMs: 1000,
   minBossLife: BOSS_RULES.bossLife,
+  /**
+   * Niveau affiché de chaque challenge (1 à 10), mesuré sur ses partitions
+   * (`challengeDifficulty`) : `samples` combats sans faute de `sampleMs`. Sa
+   * charge compte les notes à jouer par seconde, une note bonus pour
+   * `bonusWeight` (manquée, elle ne coûte rien) ; une note qui tombe pendant
+   * qu'une autre se tient en vaut `1 + heldWeight` (deux mains indépendantes),
+   * un dièse `1 + sharpWeight` (Maj et sa touche) ; au-delà de `freeJump`
+   * cases d'écart moyen d'une note à la suivante, chaque case de plus alourdit
+   * le tout de `jumpWeight`. Le boss du dernier palier de la campagne vaut
+   * `referenceLevel`, et chaque niveau de plus multiplie la charge par
+   * `levelStep`.
+   */
+  difficulty: {
+    samples: 160,
+    sampleMs: 60_000,
+    bonusWeight: 0.5,
+    heldWeight: 3,
+    sharpWeight: 0.35,
+    freeJump: 2,
+    jumpWeight: 0.15,
+    referenceLevel: 2,
+    levelStep: 1.13,
+  },
 } as const
 
 /**
