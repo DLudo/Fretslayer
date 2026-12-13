@@ -24,27 +24,21 @@ import { RevealLayer } from '@/effects'
 import { ComboAura, useAuraTuning } from '@/effects/ambient'
 import { gameCoinKey, useCoinReward, useWallet } from '@/game/coins'
 import { BOSS_RULES, ITEM_RULES } from '@/game/config'
-import { endScore } from '@/game/items/penalty'
-import { CONSUMABLES, consumeArmed, isArmed, itemInfo, revealMsFor, spendArmed } from '@/game/items'
+import { itemInfo } from '@/game/items'
 import { HEROES } from '@/game/heroes'
-import { bossBeaten, readProgress, rememberBossWin, useProgress } from '@/game/progress'
+import { bossBeaten, readProgress, useProgress } from '@/game/progress'
 import {
-  challengeBeaten,
   challengeLevel,
   challengeRules,
   readChallengeRecords,
-  rememberChallengeWin,
   useChallengeRecords,
   type Challenge,
 } from '@/game/challenges'
 import { hintOpacityAt, rememberHint, useHints } from '@/game/initiation'
-import { boardPositions, partitionPositions, readStats } from '@/game/stats'
 import {
   bossComboTier,
-  rateBossFight,
   useBossGame,
   windowOf,
-  NO_BOSS_PERKS,
   type BossComboTier,
   type BossJudgement,
   type BossNote,
@@ -52,7 +46,17 @@ import {
   type BossState,
 } from '@/game/boss'
 import type { GuessResult } from '@/game/engine/types'
-import { coinShareOf, TIERS, WORLD, type World } from '@/game/levels/levels'
+import {
+  bossCoinGains,
+  bossLooted,
+  bossRecordScore,
+  bossWinStars,
+  heroTierOf,
+  recordBossVictory,
+  startBossFight,
+  useSpendPickOnRevive,
+} from '@/game/session'
+import { TIERS, WORLD, type World } from '@/game/levels/levels'
 import { fretName } from '@/game/fretboard/frets'
 import { createNeckLayout } from '@/game/fretboard/geometry'
 import type { BoardProjection } from '@/game/fretboard/projection'
@@ -216,12 +220,11 @@ export function BossScreen({
   const worldTier = (world ?? WORLD).tier
   // Héros que rallie ce boss, vaincu : celui de son palier, ou celui d'un ancien
   // palier pour un challenge qui en porte un.
-  const heroTier = challenge ? (challenge.heroTier ?? null) : worldTier
+  const heroTier = heroTierOf(challenge, world)
+  // Combat visé : le challenge, ou le boss de ce palier.
+  const fight = { challenge: challenge?.id ?? null, tier: worldTier }
   // Le boss était-il encore invaincu au départ du combat ? (relu à chaque départ)
-  const isFirstWin = () =>
-    challenge
-      ? !challengeBeaten(readChallengeRecords(), challenge.id)
-      : !bossBeaten(readProgress(), worldTier)
+  const isFirstWin = () => !bossLooted(fight, readProgress(), readChallengeRecords())
   const isHeroDue = () => heroTier !== null && !bossBeaten(readProgress(), heroTier)
   const [firstWin, setFirstWin] = useState(isFirstWin)
   const [heroDue, setHeroDue] = useState(isHeroDue)
@@ -231,22 +234,18 @@ export function BossScreen({
   )
   const coins = useCoinReward(
     ended && state.startedAt !== null ? gameCoinKey('boss', state.startedAt) : null,
-    {
-      // Médiator neuf acheté qui a relevé le joueur : le score final perd sa pénalité.
-      score: endScore(state, state.hits, scoreBoost).total,
-      stars: rateBossFight(state, boss.rules).stars,
-      // Initiation : la moitié seulement ; un challenge verse tout.
-      share: challenge ? 1 : coinShareOf(world ?? WORLD),
-      // Déjà vaincu : son butin est remporté, une victoire ne verse plus que les pièces du score.
-      claimed: state.phase === 'won' && !firstWin,
-    },
+    bossCoinGains(state, {
+      scoreBoost,
+      rules: boss.rules,
+      challenge: challenge !== undefined,
+      world,
+      firstWin,
+    }),
   )
   // Avant le combat, le panneau de départ dit si le butin est déjà remporté.
   const progress = useProgress()
   const records = useChallengeRecords()
-  const looted = challenge
-    ? challengeBeaten(records, challenge.id)
-    : bossBeaten(progress, worldTier)
+  const looted = bossLooted(fight, progress, records)
 
   // Victoire : le boss vaincu rejoint les héros de l'inventaire (la meilleure note reste).
   // Première victoire : une modale façon coffre de butin annonce le nouveau héros,
@@ -254,13 +253,18 @@ export function BossScreen({
   // Challenge vaincu : son record (score de base, sans les lampes, mais amputé de
   // la pénalité d'un médiator neuf acheté qui a relevé le joueur) ; s'il porte
   // un héros, celui-ci se rallie comme après le boss de son palier.
-  const bossStars = state.phase === 'won' ? rateBossFight(state, boss.rules).stars : null
-  const score = endScore(state, state.hits).total
+  const bossStars = bossWinStars(state, boss.rules)
+  const score = bossRecordScore(state)
   const { bestCombo } = state
   useEffect(() => {
-    if (bossStars === null || bossStars <= 0) return
-    if (challenge) rememberChallengeWin(challenge.id, { stars: bossStars, score, combo: bestCombo })
-    if (heroTier !== null) rememberBossWin(heroTier, bossStars)
+    if (bossStars === null) return
+    recordBossVictory({
+      challenge: challenge?.id ?? null,
+      heroTier,
+      stars: bossStars,
+      score,
+      combo: bestCombo,
+    })
   }, [bossStars, heroTier, challenge, score, bestCombo, state.endedAt])
   const newRecord = challenge !== undefined && state.phase === 'won' && score > (bestBefore ?? 0)
   const [unlockSeenFor, setUnlockSeenFor] = useState<number | null>(null)
@@ -284,12 +288,7 @@ export function BossScreen({
 
   // Médiator neuf : quand il relève le joueur, un exemplaire quitte la réserve
   // (une seule fois par combat) ; une annonce le dit un instant.
-  const spentFor = useRef<number | null>(null)
-  useEffect(() => {
-    if (!state.revived || state.startedAt === null || spentFor.current === state.startedAt) return
-    spentFor.current = state.startedAt
-    spendArmed('pick')
-  }, [state.revived, state.startedAt])
+  useSpendPickOnRevive(state.revived, state.startedAt)
   const revival = state.revival
   const [revivalShownFor, setRevivalShownFor] = useState<number | null>(null)
   useEffect(() => {
@@ -334,37 +333,11 @@ export function BossScreen({
     setHeroDue(isHeroDue())
     if (challenge) setBestBefore(readChallengeRecords()[challenge.id]?.score ?? null)
     void requestLandscape()
-    const used = consumeArmed(['lamps', 'partition', 'strings', 'beer', 'echo'])
-    // Partoche : les cases les plus fragiles du joueur, sur tout le manche du boss.
-    const positions = used.includes('partition')
-      ? partitionPositions(readStats(), boardPositions([boss.level]), ITEM_RULES.partition.notes)
-      : undefined
-    const bonusChance = used.includes('beer') ? ITEM_RULES.beer.triadChanceMultiplier : 1
-    setLoadout({ scoreBoost: used.includes('lamps') ? ITEM_RULES.lamps.scoreMultiplier : 1 })
-    start({
-      perks: {
-        ...NO_BOSS_PERKS,
-        // Le médiator veille sans se consumer : il ne part que s'il sert.
-        revive: isArmed(inventory, 'pick'),
-        echo: used.includes('echo'),
-        revealMs: revealMsFor(inventory, used.includes('strings')),
-      },
-      positions,
-      bonusChance,
-      // Butin : comme en partie classique, tout consommable qui n'agit pas déjà
-      // sur le combat peut tomber, et s'applique aussitôt remporté.
-      loot: {
-        pool: CONSUMABLES.map((item) => item.id).filter(
-          (id) => !used.includes(id) && !(id === 'pick' && isArmed(inventory, 'pick')),
-        ),
-        partition: partitionPositions(
-          readStats(),
-          boardPositions([boss.level]),
-          ITEM_RULES.partition.notes,
-        ),
-        revealMs: revealMsFor(inventory, true),
-      },
-    })
+    // Séance de jeu : les consommables activés quittent la réserve, et le
+    // combat se prépare sur le terrain du boss (partoche, bière, butin).
+    const prepared = startBossFight({ inventory, level: boss.level })
+    setLoadout({ scoreBoost: prepared.scoreBoost })
+    start(prepared.loadout)
   }
   const resumeFight = () => {
     void requestLandscape()
