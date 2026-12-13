@@ -6,6 +6,7 @@ import { createInitialState } from '@/game/engine/reducer'
 import { allowsPosition } from '@/game/levels/levels'
 import { isSharp } from '@/game/music/notes'
 import { midiAt, pitchClassAt, STANDARD_TUNING } from '@/game/music/tuning'
+import { fretName, NECK_FRETS } from '@/game/fretboard/frets'
 import { createNeckLayout } from '@/game/fretboard/geometry'
 import {
   ALL_PCS,
@@ -19,6 +20,7 @@ import {
   octaveAbove,
   octaveRoots,
   parseBasics,
+  parseLegacyPractice,
   parsePractice,
   practiceIssue,
   practiceLevel,
@@ -246,6 +248,31 @@ describe('Custom practice', () => {
     })
     expect(parsePractice('{"count":7,"lives":2}')).toMatchObject({ count: 30, lives: null })
   })
+
+  it('compte les cordes à vide : tout le manche part de la case 0', () => {
+    expect(DEFAULT_PRACTICE.frets).toEqual({ min: 0, max: 12 })
+    expect(practicePositions(DEFAULT_PRACTICE)).toContainEqual({ stringIndex: 1, fret: 0 })
+    // Une séance sur les seules cordes à vide : Mi, La, Ré, Sol, Si.
+    const open = { ...DEFAULT_PRACTICE, frets: { min: 0, max: 0 } }
+    expect(practiceIssue(open)).toBeNull()
+    expect(practicePositions(open)).toHaveLength(6)
+    expect(parsePractice(JSON.stringify({ frets: { min: 0, max: 5 } })).frets).toEqual({
+      min: 0,
+      max: 5,
+    })
+    expect(parsePractice(JSON.stringify({ frets: { min: -2, max: 5 } })).frets.min).toBe(0)
+  })
+
+  it('relit les réglages d’avant les cordes à vide : la case 1 y était la première du manche', () => {
+    const legacy = (frets: { min: number; max: number }) =>
+      parseLegacyPractice(JSON.stringify({ ...DEFAULT_PRACTICE, frets }))
+    expect(legacy({ min: 1, max: 12 }).frets).toEqual({ min: 0, max: 12 })
+    expect(legacy({ min: 1, max: 5 }).frets).toEqual({ min: 0, max: 5 })
+    expect(legacy({ min: 5, max: 8 }).frets).toEqual({ min: 5, max: 8 })
+    expect(parseLegacyPractice(null)).toEqual(DEFAULT_PRACTICE)
+    // Les réglages récents, eux, gardent la case 1 choisie.
+    expect(parsePractice(JSON.stringify({ frets: { min: 1, max: 5 } })).frets.min).toBe(1)
+  })
 })
 
 describe('manche : cordes à vide', () => {
@@ -257,5 +284,13 @@ describe('manche : cordes à vide', () => {
     expect(open.viewBox.x).toBeLessThan(plain.viewBox.x)
     expect(open.position(3, 5)).toEqual(plain.position(3, 5))
     expect(plain.position(0, 0).x).toBe(0)
+    expect(open.openStrings).toBe(true)
+    expect(plain.openStrings).toBe(false)
+  })
+
+  it('nomme la case 0 « à vide »', () => {
+    expect(fretName(0)).toBe('à vide')
+    expect(fretName(5)).toBe('case 5')
+    expect(NECK_FRETS).toEqual({ min: 0, max: 12 })
   })
 })

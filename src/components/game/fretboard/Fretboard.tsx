@@ -1,6 +1,7 @@
 import { AnimatePresence, useReducedMotion } from 'motion/react'
 import { useId, useMemo, type ReactNode } from 'react'
 
+import { fretName } from '@/game/fretboard/frets'
 import { inlaysUnder, type NeckLayout } from '@/game/fretboard/geometry'
 import { createProjection, type BoardProjection } from '@/game/fretboard/projection'
 import { itemInfo, type ConsumableId } from '@/game/items/catalog'
@@ -20,7 +21,7 @@ export interface FretboardMarker {
   id: number
   /** Index de corde (0 = Mi grave). */
   stringIndex: number
-  /** Case (1 à 12). */
+  /** Case (0 à 12 ; 0 : corde à vide, à gauche du sillet si le manche les montre). */
   fret: number
   /**
    * `assist` : note du coup de pouce, cerclée d'ambre ; `triad` : note d'une triade, en vert acide ;
@@ -94,8 +95,9 @@ const NO_INLAY: readonly string[] = []
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /**
- * Manche de guitare réaliste (cases 1 à 12), dessiné en millimètres et mis à
- * l'échelle par le navigateur, à l'horizontale, numéros de cases dessous. Le
+ * Manche de guitare réaliste (cases 1 à 12, et cordes à vide si `layout` les
+ * montre), dessiné en millimètres et mis à l'échelle par le navigateur, à
+ * l'horizontale, numéros de cases dessous. Le
  * calque `overlay` reçoit la projection mm → px pour y placer des éléments
  * HTML exactement sur le manche.
  *
@@ -166,7 +168,7 @@ export function Fretboard({
         ref={svgRef}
         data-slot="fretboard-svg"
         role="img"
-        aria-label="Manche de guitare, cases 1 à 12"
+        aria-label={`Manche de guitare, ${layout.openStrings ? 'cordes à vide et ' : ''}cases 1 à 12`}
         viewBox={`${vb.x} ${vb.y} ${vb.width} ${vb.height}`}
         preserveAspectRatio="xMidYMid meet"
         // Les halos des notes du bord (Mi aigu, Mi grave) débordent du manche sans être rognés.
@@ -302,11 +304,11 @@ export function Fretboard({
 
       <p className="sr-only" aria-live="polite">
         {marker
-          ? `Note à trouver : corde ${stringNumber(layout.tuning, marker.stringIndex)}, case ${marker.fret}` +
+          ? `Note à trouver : corde ${stringNumber(layout.tuning, marker.stringIndex)}, ${fretName(marker.fret)}` +
             // Note à délai (triade, parcours de gamme) : l'anneau ne se voit pas, il se dit.
             (marker.countdownMs ? `, en ${Math.round(marker.countdownMs / 1000)} secondes` : '') +
             (marker.pair
-              ? `, en même temps que corde ${stringNumber(layout.tuning, marker.pair.stringIndex)}, case ${marker.pair.fret}`
+              ? `, en même temps que corde ${stringNumber(layout.tuning, marker.pair.stringIndex)}, ${fretName(marker.pair.fret)}`
               : '') +
             (marker.heart ? ', elle rend une vie' : '') +
             (marker.loot ? `, elle rapporte : ${itemInfo(marker.loot).name}` : '')

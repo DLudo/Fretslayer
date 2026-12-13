@@ -7,6 +7,7 @@ import { deadlineAt } from '@/game/engine/selectors'
 import { canStartTriad, createTriadVoicing, triadChallenge } from '@/game/engine/triad'
 import type { Challenge, GameState, TriadPlan } from '@/game/engine/types'
 import { chordName, triadPitchClasses, triadVoicings, type TriadQuality } from '@/game/music/chords'
+import { pentatonicBoxes } from '@/game/music/scales'
 import type { PitchClass } from '@/game/music/notes'
 import { midiAt, pitchClassAt, STANDARD_TUNING } from '@/game/music/tuning'
 
@@ -50,6 +51,20 @@ describe('triades', () => {
         }
       }
     }
+  })
+
+  it('passe par les cordes à vide, comme le reste du manche', () => {
+    // Mi majeur sur Ré, Sol et Si : cases 2, 1 et 0.
+    expect(
+      triadVoicings(STANDARD_TUNING, 4, 'major', range).map(({ notes }) =>
+        notes.map((n) => n.fret),
+      ),
+    ).toContainEqual([2, 1, 0])
+    // La pentatonique de Mi mineur à vide : deux notes par corde, la première à vide.
+    const open = pentatonicBoxes(STANDARD_TUNING, 4, 'minor', level.frets).find(
+      (box) => box[0].fret === 0,
+    )
+    expect(open?.filter((note) => note.fret === 0)).toHaveLength(6)
   })
 
   it('tire une triade dont la fondamentale diffère de la note précédente', () => {

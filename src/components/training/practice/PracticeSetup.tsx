@@ -34,7 +34,7 @@ export interface PracticeSetupProps {
   onBack: () => void
 }
 
-const PREVIEW_LAYOUT = createNeckLayout()
+const PREVIEW_LAYOUT = createNeckLayout({ openStrings: true })
 
 const SECONDS = new Intl.NumberFormat('fr-FR', {
   minimumFractionDigits: 1,
@@ -50,10 +50,10 @@ function roughly(ms: number): string {
   return rest === 0 ? `${minutes} min` : `${minutes} min ${rest}`
 }
 
-/** Plages de cases toutes faites : tout le manche, puis les trois positions du jeu. */
+/** Plages de cases toutes faites : tout le manche, puis les trois positions du jeu (la première avec les cordes à vide). */
 const FRET_PRESETS = [
-  { label: 'Tout le manche', min: 1, max: 12 },
-  { label: '1 à 5', min: 1, max: 5 },
+  { label: 'Tout le manche', min: 0, max: 12 },
+  { label: '0 à 5', min: 0, max: 5 },
   { label: '5 à 8', min: 5, max: 8 },
   { label: '8 à 12', min: 8, max: 12 },
 ] as const

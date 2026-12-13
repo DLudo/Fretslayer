@@ -170,12 +170,17 @@ describe('tirage des notes', () => {
     let previous: Challenge | null = null
     let seed = 7
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+    let open = 0
     for (let i = 0; i < 500; i++) {
       const c: Challenge = createChallenge(i, level, STANDARD_TUNING, random, previous)
-      expect(c.fret).toBeGreaterThanOrEqual(1)
+      expect(c.fret).toBeGreaterThanOrEqual(0)
       expect(c.fret).toBeLessThanOrEqual(12)
       if (previous) expect(c.pc).not.toBe(previous.pc)
+      if (c.fret === 0) open++
       previous = c
     }
+    // Les cordes à vide tombent comme n'importe quelle case : 6 sur 78, soit 1 note sur 13.
+    expect(open / 500).toBeGreaterThan(0.04)
+    expect(open / 500).toBeLessThan(0.12)
   })
 })

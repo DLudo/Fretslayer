@@ -122,13 +122,13 @@ describe('révision', () => {
   it('parcourt les trois positions, une par tiers de partie', () => {
     expect(level.modifiers?.sections).toHaveLength(3)
     const at = (elapsedMs: number) => ({ elapsedMs, correctCount: 0 })
-    expect(drawRange(level, at(0))).toEqual({ min: 1, max: 5 })
-    expect(drawRange(level, at(39_000))).toEqual({ min: 1, max: 5 })
+    expect(drawRange(level, at(0))).toEqual({ min: 0, max: 5 })
+    expect(drawRange(level, at(39_000))).toEqual({ min: 0, max: 5 })
     expect(drawRange(level, at(41_000))).toEqual({ min: 5, max: 8 })
     expect(drawRange(level, at(100_000))).toEqual({ min: 8, max: 12 })
     // Le temps accordé en plus prolonge la dernière.
     expect(sectionIndex(level, at(130_000))).toBe(2)
-    expect(drawRange(getLevel(levelIndexOf('neck-1')), at(50_000))).toEqual({ min: 1, max: 12 })
+    expect(drawRange(getLevel(levelIndexOf('neck-1')), at(50_000))).toEqual({ min: 0, max: 12 })
   })
 
   it('en anneau, sans chrono, change de position par tiers des notes à trouver', () => {
@@ -138,8 +138,8 @@ describe('révision', () => {
     expect(isUntimed(ringed)).toBe(true)
     const third = ringed.targetCount / 3
     const after = (correctCount: number) => ({ elapsedMs: 999_999, correctCount })
-    expect(drawRange(ringed, after(0))).toEqual({ min: 1, max: 5 })
-    expect(drawRange(ringed, after(Math.ceil(third) - 1))).toEqual({ min: 1, max: 5 })
+    expect(drawRange(ringed, after(0))).toEqual({ min: 0, max: 5 })
+    expect(drawRange(ringed, after(Math.ceil(third) - 1))).toEqual({ min: 0, max: 5 })
     expect(drawRange(ringed, after(Math.ceil(third)))).toEqual({ min: 5, max: 8 })
     expect(drawRange(ringed, after(ringed.targetCount))).toEqual({ min: 8, max: 12 })
   })

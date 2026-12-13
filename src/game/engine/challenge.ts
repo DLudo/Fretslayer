@@ -1,3 +1,4 @@
+import { NECK_FRETS } from '@/game/fretboard/frets'
 import { allowsPosition, type LevelConfig } from '@/game/levels/levels'
 import type { PitchClass } from '@/game/music/notes'
 import { midiAt, pitchClassAt, type Tuning } from '@/game/music/tuning'
@@ -82,9 +83,6 @@ export function createAssistChallenge(
       : (previous ?? { stringIndex: level.strings[0], fret: level.frets.min })
   return { id, stringIndex: spot.stringIndex, fret: spot.fret, pc, assist: true }
 }
-
-/** Cases jouables du manche dessiné (cases 1 à 12), toutes cordes. */
-const NECK_FRETS = { min: 1, max: 12 }
 
 /**
  * Tuner : la note ratée revient une octave plus haut ou plus bas, à une autre

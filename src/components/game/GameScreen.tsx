@@ -174,7 +174,11 @@ export function GameScreen({
   const ranked = games !== undefined && games > 1
   const hudTitle = ranked ? `${level.title} · ${gameIndex + 1}/${games}` : level.title
   const panelTitle = ranked ? `${level.title} · partie ${gameIndex + 1} sur ${games}` : level.title
-  const layout = useMemo(() => createNeckLayout({ tuning: game.tuning }), [game.tuning])
+  // Cordes à vide comprises : leur repère se tient à gauche du sillet.
+  const layout = useMemo(
+    () => createNeckLayout({ tuning: game.tuning, openStrings: true }),
+    [game.tuning],
+  )
   const playing = state.phase === 'playing'
 
   // L'écran de fin attend que la dernière révélation ait pu être lue.

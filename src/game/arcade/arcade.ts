@@ -1,4 +1,5 @@
 import { ARCADE_RULES, GAME_FEEL } from '@/game/config'
+import { NECK_FRETS } from '@/game/fretboard/frets'
 import {
   notesForPace,
   paceRating,
@@ -104,7 +105,7 @@ export function arcadeLevel(
     title: 'Arcade',
     targetCount,
     durationMs,
-    frets: { min: 1, max: 12 },
+    frets: { ...NECK_FRETS },
     strings: [0, 1, 2, 3, 4, 5],
     rating: paceRating(durationMs, targetCount, reactionMs),
     ...(naturalsOnly ? { naturalsOnly: true } : {}),

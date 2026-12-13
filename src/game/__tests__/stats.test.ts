@@ -136,9 +136,9 @@ describe('maîtrise d’une case', () => {
 describe('résumé de la carte', () => {
   const positions = boardPositions(LEVELS)
 
-  it('couvre toutes les cases que les niveaux demandent', () => {
-    expect(positions).toHaveLength(6 * 12)
-    expect(positions[0]).toEqual({ stringIndex: 0, fret: 1 })
+  it('couvre toutes les cases que les niveaux demandent, cordes à vide comprises', () => {
+    expect(positions).toHaveLength(6 * 13)
+    expect(positions[0]).toEqual({ stringIndex: 0, fret: 0 })
   })
 
   it('totalise parties, réponses, réussite, temps moyen et cases maîtrisées', () => {
@@ -153,7 +153,7 @@ describe('résumé de la carte', () => {
       averageMs: (4 * 1000 + 3000) / 5,
       played: 2,
       mastered: 1,
-      total: 72,
+      total: 78,
     })
     expect(summarize(EMPTY_STATS, positions)).toMatchObject({
       games: 0,

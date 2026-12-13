@@ -1,5 +1,6 @@
 import { formatSeconds } from '@/components/game/hud'
 import { NOTATION } from '@/game/config'
+import { fretName } from '@/game/fretboard/frets'
 import type { NeckLayout } from '@/game/fretboard/geometry'
 import { noteName } from '@/game/music/notes'
 import { pitchClassAt, stringNumber } from '@/game/music/tuning'
@@ -29,10 +30,10 @@ export function heatColor(score: number): string {
     : mix('--heat-mid', '--heat-strong', (t - 0.5) / 0.5)
 }
 
-/** Nom d'une case : sa note, sa corde (numérotée comme sur la guitare) et sa case. */
+/** Nom d'une case : sa note, sa corde (numérotée comme sur la guitare) et sa case (« à vide » pour la case 0). */
 export function positionName(layout: NeckLayout, { stringIndex, fret }: BoardPosition): string {
   const note = noteName(pitchClassAt(layout.tuning, stringIndex, fret), NOTATION)
-  return `${note}, corde ${stringNumber(layout.tuning, stringIndex)}, case ${fret}`
+  return `${note}, corde ${stringNumber(layout.tuning, stringIndex)}, ${fretName(fret)}`
 }
 
 /** Bilan chiffré d'une case : réponses récentes, réussite, temps moyen. */
