@@ -25,6 +25,7 @@ export {
   DEFAULT_BOSS_SPEED,
   nudgeBossSpeed,
   parseBossSpeed,
+  rebaseBossSpeed,
   readBossSpeed,
   setBossSpeed,
   useBossSpeed,
