@@ -493,12 +493,12 @@ function SoundSettingsCard(): ReactNode {
 /* ------------------------------------------------------------------------ */
 
 /** Graduations secondaires du curseur (en pour cent). */
-const SPEED_TICKS = [50, 200, 300, 400, 500] as const
+const SPEED_TICKS = [25, 50, 75, 150, 200] as const
 
 /** Finesse de la course du curseur (positions de 0 à `SLIDER_STEPS`). */
 const SLIDER_STEPS = 1000
 
-/** Durée en secondes, à la française : « 6 s », « 1,5 s ». */
+/** Durée en secondes, à la française : « 6 s », « 2,4 s ». */
 const seconds = (ms: number) =>
   `${(ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s`
 
@@ -567,8 +567,8 @@ function BossSpeedCard(): ReactNode {
               type="range"
               aria-label="Vitesse des notes du boss"
               aria-valuetext={`${percent} %`}
-              // La course se règle en millièmes : sa moitié gauche va de 25 à 100 %,
-              // sa moitié droite de 100 à 600 %, pour garder l'allure d'origine au centre.
+              // La course se règle en millièmes : sa moitié gauche va de 10 à 100 %,
+              // sa moitié droite de 100 à 250 %, pour garder l'allure de référence au centre.
               min={0}
               max={SLIDER_STEPS}
               step={1}

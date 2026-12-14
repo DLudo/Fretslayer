@@ -124,12 +124,18 @@ export function createBossChart(
   // Seules les notes naturelles se tiennent : au clavier, un dièse tenu garderait
   // Maj enfoncée, et toutes les notes jouées pendant ce temps deviendraient dièses.
   const holds: BossNote[] = kept.filter((note) => note.holdMs)
+  // Partition retaillée : une note bonus déjà posée peut précéder la première
+  // note tirée à nouveau, qui ne doit pas en reprendre la touche.
+  const before = kept.at(-1)
+  const seam = before?.bonus && !before.onBeat ? before : null
   let freeAt = Math.max(
     Number.NEGATIVE_INFINITY,
     ...holds.map((hold) => hold.hitAt + (hold.holdMs ?? 0) + rules.hold.keyGapMs),
   )
   for (let i = first; i < total; i++) {
     if (regular[i].bonus) continue
+    // Sur la touche de cette note bonus, elle ne se tient pas : elle changera de case (plus bas).
+    if (i === first && regular[i].pc === seam?.pc) continue
     if (regular[i].hitAt <= freeAt || isSharp(regular[i].pc) || random() >= rules.hold.chance) {
       continue
     }
@@ -149,12 +155,11 @@ export function createBossChart(
   // nouvelles notes évitent aussi le couloir des notes bonus déjà posées, et la
   // première d'entre elles la touche de celle qui la précède.
   const obstacles = [...holds, ...keptLanes]
-  const before = kept.at(-1)
   for (let i = first; i < total; i++) {
     const note = regular[i]
-    const seam = i === first && before?.bonus && !before.onBeat ? before : null
-    if (note.holdMs || (!clashes(note, obstacles, rules) && note.pc !== seam?.pc)) continue
-    const neighbours = [regular[i - 1], seam, regular[i + 1]].filter((n): n is BossNote => !!n)
+    const joint = i === first ? seam : null
+    if (note.holdMs || (!clashes(note, obstacles, rules) && note.pc !== joint?.pc)) continue
+    const neighbours = [regular[i - 1], joint, regular[i + 1]].filter((n): n is BossNote => !!n)
     const preferred = note.bonus ? [] : positions
     // Le couloir d'une note bonus déjà posée n'appartient qu'à elle : tant
     // qu'elle est à l'écran, plutôt s'écarter un peu des voisines que d'y monter.

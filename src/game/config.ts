@@ -266,9 +266,9 @@ export const ARCADE_RULES = {
 
 /**
  * Boss final, façon StepMania (prototype) : les notes, tirées au hasard, partent
- * du bas de l'écran à intervalle régulier (`intervalMs`) et montent lentement
- * jusqu'à leur cible (`travelMs`) : plusieurs sont en vol à la fois, la suivante
- * déjà en route avant que la précédente n'arrive. On les joue une à une, dans
+ * du bas de l'écran à intervalle régulier (`intervalMs`) et montent jusqu'à
+ * leur cible (`travelMs`) : dès que la cadence se resserre, plusieurs sont en
+ * vol à la fois, la suivante déjà en route avant que la précédente n'arrive. On les joue une à une, dans
  * l'ordre d'arrivée, quand chaque fantôme touche sa cible. Sans musique pour
  * l'instant : le moteur de synchronisation viendra plus tard. Tout se règle ici
  * pendant les tests.
@@ -280,8 +280,11 @@ export const BOSS_RULES = {
    * continuent d'arriver tant qu'il tient debout (voir `bossChartLength`).
    */
   bossLife: 30,
-  /** Trajet d'un fantôme, du bas de l'écran à sa cible (ms). */
-  travelMs: 6000,
+  /**
+   * Trajet d'un fantôme, du bas de l'écran à sa cible (ms), à la vitesse 100 des
+   * réglages (voir `BOSS_SPEED`) : l'allure qu'avait jadis la vitesse 250.
+   */
+  travelMs: 2400,
   /** Écart entre deux notes (ms) : `travelMs / intervalMs` notes en vol à la fois. */
   intervalMs: 2000,
   /**
@@ -330,7 +333,7 @@ export const BOSS_RULES = {
    */
   bonus: {
     chance: 0.3,
-    travelMs: 2500,
+    travelMs: 1000,
     multiplier: 3,
     earlyMs: 350,
     lateMs: 600,
@@ -402,11 +405,16 @@ export const CHALLENGE_RULES = {
    * cases d'écart moyen d'une note à la suivante, chaque case de plus alourdit
    * le tout de `jumpWeight`. Le boss du dernier palier de la campagne vaut
    * `referenceLevel`, et chaque niveau de plus multiplie la charge par
-   * `levelStep`.
+   * `levelStep`. Les partitions se mesurent à un trajet fixe des notes
+   * (`travelMs`, celui qui a étalonné le catalogue) : la vitesse de défilement
+   * ne change que le temps de lecture, que la charge ne compte pas, et la place
+   * laissée libre aux notes bonus ; le niveau ne suit donc ni le réglage du
+   * joueur ni l'allure par défaut du boss.
    */
   difficulty: {
     samples: 160,
     sampleMs: 60_000,
+    travelMs: 6000,
     bonusWeight: 0.5,
     heldWeight: 3,
     sharpWeight: 0.35,

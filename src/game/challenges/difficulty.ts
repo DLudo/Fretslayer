@@ -1,5 +1,5 @@
-import { bossRulesFor, createBossChart, type BossNote } from '@/game/boss'
-import { CHALLENGE_RULES } from '@/game/config'
+import { BOSS_SPEED, bossRulesFor, createBossChart, type BossNote } from '@/game/boss'
+import { BOSS_RULES, CHALLENGE_RULES } from '@/game/config'
 import { bossLevelIndex, getLevel, TIERS, WORLDS, type World } from '@/game/levels/levels'
 import { isSharp } from '@/game/music/notes'
 import { STANDARD_TUNING } from '@/game/music/tuning'
@@ -8,6 +8,9 @@ import { MAX_CHALLENGE_LEVEL, type Challenge } from './catalog'
 import { challengeLevel, challengeRules } from './rules'
 
 const RULES = CHALLENGE_RULES.difficulty
+
+/** Vitesse (voir `BOSS_SPEED`) des partitions mesurées : celle qui donne aux notes le trajet `RULES.travelMs`. */
+export const DIFFICULTY_SPEED = (BOSS_SPEED.default * BOSS_RULES.travelMs) / RULES.travelMs
 
 /** Ce qu'un combat sans faute demande au joueur, mesuré sur sa partition. */
 export interface ChartLoad {
@@ -77,7 +80,7 @@ function averageLoad(chart: (random: () => number) => BossNote[]): ChartLoad {
 /** Charge du boss d'un monde de la campagne. */
 export function worldBossLoad(world: World): ChartLoad {
   const level = getLevel(bossLevelIndex(world))
-  const rules = bossRulesFor(world)
+  const rules = bossRulesFor(world, DIFFICULTY_SPEED)
   return averageLoad((random) => createBossChart(level, STANDARD_TUNING, random, 0, rules))
 }
 
@@ -88,7 +91,7 @@ export const referenceLoad = (): ChartLoad =>
 /** Charge d'un challenge. */
 export function challengeLoad(challenge: Challenge): ChartLoad {
   const level = challengeLevel(challenge)
-  const rules = challengeRules(challenge)
+  const rules = challengeRules(challenge, DIFFICULTY_SPEED)
   return averageLoad((random) => createBossChart(level, STANDARD_TUNING, random, 0, rules))
 }
 
