@@ -18,6 +18,7 @@ export {
 export {
   challengeDifficulty,
   challengeLoad,
+  DIFFICULTY_SPEED,
   chartLoad,
   levelOfIndex,
   loadIndex,

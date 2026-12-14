@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import type { BossNote } from '@/game/boss'
+import { bossRulesFor, type BossNote } from '@/game/boss'
 import {
   challengeById,
   challengeDifficulty,
+  challengeRules,
   CHALLENGES,
   chartLoad,
+  DIFFICULTY_SPEED,
   gradeOfLevel,
   levelOfIndex,
   loadIndex,
@@ -54,6 +56,18 @@ describe('difficulté des challenges : mesure', () => {
     expect(loadIndex({ ...plain, sharpShare: 1 })).toBeGreaterThan(1.3)
     expect(loadIndex({ ...plain, meanJump: 4 })).toBeGreaterThan(1.25)
     expect(loadIndex({ ...plain, meanJump: 1 })).toBe(1)
+  })
+
+  it('mesure les partitions à trajet fixe, sans suivre l’allure par défaut du boss', () => {
+    const { travelMs } = CHALLENGE_RULES.difficulty
+    // L'allure qui a étalonné le catalogue : 6 s de trajet, 2,5 s pour une note bonus.
+    expect(travelMs).toBe(6000)
+    for (const world of WORLDS) {
+      expect(bossRulesFor(world, DIFFICULTY_SPEED).travelMs).toBe(travelMs)
+      expect(bossRulesFor(world, DIFFICULTY_SPEED).bonus.travelMs).toBe(2500)
+    }
+    for (const challenge of CHALLENGES)
+      expect(challengeRules(challenge, DIFFICULTY_SPEED).travelMs).toBe(travelMs)
   })
 
   it('suit la campagne : chaque boss pèse plus que celui du palier d’avant', () => {

@@ -7,6 +7,7 @@ import {
   bossComboTier,
   bossMultiplier,
   bossReducer,
+  bossTravelAt,
   createBossChart,
   createBossState,
   ghostProgress,
@@ -17,6 +18,7 @@ import {
   visibleBossNotes,
   type BossNote,
   type BossState,
+  type ChartRules,
 } from '@/game/boss'
 import { FULL_NECK_LEVEL } from '@/game/levels/levels'
 import type { PitchClass } from '@/game/music/notes'
@@ -84,11 +86,17 @@ describe('partition du boss', () => {
     expect(notes.at(-1)!.bonus).toBeUndefined()
   })
 
-  const chart = (chance: number, frets = level.frets) =>
+  const chart = (chance: number, frets = level.frets, rules: ChartRules = BOSS_RULES) =>
     createBossChart({ ...level, frets }, STANDARD_TUNING, random, 0, {
-      ...BOSS_RULES,
-      bonus: { ...BOSS_RULES.bonus, chance },
+      ...rules,
+      bonus: { ...rules.bonus, chance },
     })
+  /** Défilement lent (40 %, l'ancienne allure par défaut) : l'écran se peuple. */
+  const slow: ChartRules = {
+    ...BOSS_RULES,
+    travelMs: bossTravelAt(BOSS_RULES.travelMs, 40),
+    bonus: { ...BOSS_RULES.bonus, travelMs: bossTravelAt(BOSS_RULES.bonus.travelMs, 40) },
+  }
 
   /** Notes à l'écran en même temps que `bonus` : du départ à la fin du fondu d'un raté. */
   const alongside = (all: readonly BossNote[], bonus: BossNote) => {
@@ -98,13 +106,15 @@ describe('partition du boss', () => {
   }
 
   it('pose chaque note bonus sur une case libre : son couloir est à elle', () => {
-    for (const all of [notes, chart(1), chart(1, { min: 1, max: 6 })]) {
+    const crowded = [chart(1, level.frets, slow), chart(1, { min: 1, max: 6 }, slow)]
+    for (const all of [notes, chart(1), chart(1, { min: 1, max: 6 }), ...crowded]) {
       for (const bonus of all.filter((n) => n.bonus)) {
         const others = alongside(all, bonus)
         expect(others.filter((n) => n.fret === bonus.fret)).toEqual([])
-        // Et la règle écarte du monde : la note d'avant, celle d'après, les suivantes déjà parties.
+        // Et la règle écarte du monde : la note d'avant, celle d'après, les suivantes déjà
+        // parties, d'autant plus nombreuses que le défilement est lent.
         if (bonus.hitAt > all[2].hitAt && bonus.hitAt < all.at(-4)!.hitAt) {
-          expect(others.length).toBeGreaterThanOrEqual(5)
+          expect(others.length).toBeGreaterThanOrEqual(crowded.includes(all) ? 5 : 3)
         }
       }
     }
