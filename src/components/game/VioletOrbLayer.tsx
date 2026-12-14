@@ -23,7 +23,7 @@ export interface VioletOrbLayerProps {
   onUnsupported?: (unsupported: boolean) => void
 }
 
-/** Instantané du bois du manche : la part que l'orbe tord, prise une fois par taille. */
+/** Instantané du bois du manche (peint ou dessiné) : la part que l'orbe tord, prise une fois par taille. */
 function useNeckSnapshot(
   host: RefObject<HTMLDivElement | null>,
   width: number,
@@ -31,13 +31,13 @@ function useNeckSnapshot(
 ): OrbBackdrop | null {
   const [backdrop, setBackdrop] = useState<OrbBackdrop | null>(null)
   useEffect(() => {
-    const svg = host.current
-      ?.closest('[data-slot="fretboard"]')
-      ?.querySelector<SVGSVGElement>('svg[data-slot="fretboard-svg"]')
+    const board = host.current?.closest('[data-slot="fretboard"]')
+    const svg = board?.querySelector<SVGSVGElement>('svg[data-slot="fretboard-svg"]')
+    const painted = board?.querySelector<HTMLImageElement>('img[data-slot="fretboard-image-board"]')
     if (!svg || width === 0 || height === 0) return
     let cancelled = false
     const scale = Math.min(2, Math.max(1, window.devicePixelRatio || 1))
-    void snapshotSvg(svg, scale).then((image) => {
+    void snapshotSvg(svg, scale, painted ? [painted] : []).then((image) => {
       if (!cancelled) setBackdrop(image && { image, scale })
     })
     return () => {

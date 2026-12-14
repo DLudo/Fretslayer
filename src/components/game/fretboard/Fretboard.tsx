@@ -14,6 +14,8 @@ import { CoveredInlaysContext } from './inlay-context'
 import { MarkerDot } from './MarkerDot'
 import { PairLink, PairTouch } from './PairLink'
 import { NeckBoard } from './NeckBoard'
+import { hasNeckImage } from './neck-image'
+import { NeckImage } from './NeckImage'
 
 /** Note à deviner, affichée par un point sur le manche. */
 export interface FretboardMarker {
@@ -102,7 +104,9 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * HTML exactement sur le manche.
  *
  * Deux SVG superposés, au même viewBox : le bois (`fretboard-svg`), puis les
- * notes (`fretboard-notes`). Entre les deux, le calque `underlay`.
+ * notes (`fretboard-notes`). Entre les deux, le calque `underlay`. Le manche
+ * standard est peint (`NeckImage`), posé sur le premier SVG, qui ne garde
+ * alors que les numéros de cases ; tout autre manche reste dessiné en SVG.
  */
 export function Fretboard({
   layout,
@@ -117,6 +121,7 @@ export function Fretboard({
   const reduceMotion = useReducedMotion() ?? false
   const [svgRef, size] = useElementSize<SVGSVGElement>()
   const vb = layout.viewBox
+  const painted = hasNeckImage(layout)
 
   const projection = useMemo(
     () =>
@@ -176,10 +181,16 @@ export function Fretboard({
         style={{ aspectRatio: vb.width / vb.height }}
       >
         {showFretNumbers && <FretNumbers layout={layout} fontSize={fretNumberSize} />}
-        <CoveredInlaysContext value={covered}>
-          <NeckBoard layout={layout} uid={uid} />
-        </CoveredInlaysContext>
+        {!painted && (
+          <CoveredInlaysContext value={covered}>
+            <NeckBoard layout={layout} uid={uid} />
+          </CoveredInlaysContext>
+        )}
       </svg>
+
+      {painted && size.width > 0 && (
+        <NeckImage layout={layout} projection={projection} covered={covered} />
+      )}
 
       {underlay && size.width > 0 && (
         <div

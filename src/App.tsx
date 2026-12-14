@@ -6,6 +6,7 @@ import { ArcadeScreen } from '@/components/arcade'
 import { ChallengesScreen } from '@/components/challenges'
 import { preloadGameBackdrop } from '@/components/game/backdrop'
 import { BossScreen } from '@/components/game/boss'
+import { preloadNeckImage } from '@/components/game/fretboard/neck-image'
 import { GameScreen, type NextGame } from '@/components/game/GameScreen'
 import { HomeButton } from '@/components/game/HomeButton'
 import { ModeSwitch } from '@/components/game/ModeSwitch'
@@ -194,6 +195,8 @@ export default function App() {
   const goHome = useCallback(() => go('home'), [go])
   // Décor des parties : chargé et décodé au repos, prêt avant la première partie.
   useEffect(() => preloadGameBackdrop(), [])
+  // Manche peint : de même, décodé avant le premier écran qui le montre.
+  useEffect(() => preloadNeckImage(), [])
   // Prologue de l'initiation, posé par-dessus l'écran en cours ; achevé ou
   // passé, il demande son niveau au joueur et s'efface sur le Learning basics
   // (débutant) ou l'accueil (intermédiaire). Au tout premier lancement, il

@@ -5,7 +5,9 @@
  *
  * Les couleurs du SVG viennent de classes (jetons du thème) : elles sont
  * recopiées telles que calculées sur chaque élément du clone, qui se dessine
- * ensuite hors de la page, sans feuille de style.
+ * ensuite hors de la page, sans feuille de style. Une image chargée du
+ * dehors (le manche peint) ne se dessine pas dans un SVG ainsi isolé : elle se
+ * passe dans `beneath`, et se peint d'abord, à sa place, sous le SVG.
  */
 
 const PAINT = [
@@ -23,8 +25,10 @@ const PAINT = [
 export async function snapshotSvg(
   svg: SVGSVGElement,
   scale: number,
+  beneath: readonly HTMLImageElement[] = [],
 ): Promise<HTMLCanvasElement | null> {
-  const { width, height } = svg.getBoundingClientRect()
+  const box = svg.getBoundingClientRect()
+  const { width, height } = box
   if (width === 0 || height === 0) return null
   const clone = svg.cloneNode(true) as SVGSVGElement
   const live = [svg, ...svg.querySelectorAll('*')]
@@ -53,6 +57,24 @@ export async function snapshotSvg(
     canvas.height = Math.ceil(height * scale)
     const ctx = canvas.getContext('2d')
     if (!ctx) return null
+    const sx = canvas.width / width
+    const sy = canvas.height / height
+    for (const layer of beneath) {
+      // Pas encore chargée : on l'attend ; illisible, l'instantané s'en passe.
+      const ready = await layer.decode().then(
+        () => true,
+        () => false,
+      )
+      if (!ready) continue
+      const at = layer.getBoundingClientRect()
+      ctx.drawImage(
+        layer,
+        (at.left - box.left) * sx,
+        (at.top - box.top) * sy,
+        at.width * sx,
+        at.height * sy,
+      )
+    }
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
     return canvas
   } catch {
