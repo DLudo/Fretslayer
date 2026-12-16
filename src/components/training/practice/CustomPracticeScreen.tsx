@@ -39,6 +39,7 @@ export function CustomPracticeScreen({ onBack, onHome }: CustomPracticeScreenPro
       rules: [],
       kind: 'practice',
       coins: false,
+      consumables: false,
       autoStart: true,
       onReplay: launch,
       onSettings: setup,

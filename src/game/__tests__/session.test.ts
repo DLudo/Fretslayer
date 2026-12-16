@@ -25,7 +25,7 @@ import {
 } from '@/game/coins'
 import { rateGame } from '@/game/engine/rating'
 import { gameReducer } from '@/game/engine/reducer'
-import { NO_PERKS, type Challenge, type GameState, type Perks } from '@/game/engine/types'
+import { NO_LOOT, NO_PERKS, type Challenge, type GameState, type Perks } from '@/game/engine/types'
 import { chooseHero, heroInfo, resetHero } from '@/game/heroes'
 import { CONSUMABLES, isArmed, ownedCount, type ConsumableId } from '@/game/items'
 import {
@@ -227,6 +227,19 @@ describe('séance de jeu : préparation d’une partie classique', () => {
     expect(none.perks.loot.pool).toContain('pick')
   })
 
+  it('sans consommables (Custom practice), ni réserve, ni médiator, ni butin ; les améliorations restent', () => {
+    const inventory = inventoryWith({ consumables: { pick: 1 }, upgrades: ['amp50'] })
+    const run = classic({ inventory, used: [...START_CONSUMABLES], consumables: false })
+    expect(run.scoreBoost).toBe(1)
+    expect(run.perks.revive).toBe(false)
+    expect(run.perks.echo).toBe(false)
+    expect(run.perks.revealMs).toBe(0)
+    expect(run.perks.triadChance).toBe(1)
+    expect(run.perks.partition).toEqual([])
+    expect(run.perks.loot).toEqual(NO_LOOT)
+    expect(run.perks.comboBonusMs).toBe(ITEM_RULES.amp50.comboBonusMs)
+  })
+
   it('les améliorations agissent sur chaque partie, le répit s’ajoute aux amplis', () => {
     const inventory = inventoryWith({ upgrades: ['amp50', 'amp100', 'tuner', 'passion'] })
     const run = classic({ inventory })
@@ -395,6 +408,19 @@ describe('séance de jeu : départ', () => {
     const after = readWallet().inventory
     expect(isArmed(after, 'pick')).toBe(true)
     for (const id of START_CONSUMABLES) expect(ownedCount(after, id)).toBe(0)
+  })
+
+  it('Custom practice laisse la réserve intacte : aucun consommable n’y agit ni ne s’y consume', () => {
+    const inventory = stockAll()
+    const run = startClassicGame(
+      { inventory, level: TEST_LEVEL, gameIndex: 0, consumables: false },
+      seeded(1),
+    )
+    expect(run.scoreBoost).toBe(1)
+    expect(run.perks.revive).toBe(false)
+    expect(run.perks.loot.pool).toEqual([])
+    const after = readWallet().inventory
+    for (const id of ALL_CONSUMABLES) expect(ownedCount(after, id)).toBe(1)
   })
 })
 
