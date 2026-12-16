@@ -27,7 +27,7 @@ import { rateGame } from '@/game/engine/rating'
 import { gameReducer } from '@/game/engine/reducer'
 import { NO_PERKS, type Challenge, type GameState, type Perks } from '@/game/engine/types'
 import { chooseHero, heroInfo, resetHero } from '@/game/heroes'
-import { CONSUMABLES, ownedCount, type ConsumableId } from '@/game/items'
+import { CONSUMABLES, isArmed, ownedCount, type ConsumableId } from '@/game/items'
 import {
   coinShareOf,
   LEVELS,
@@ -218,15 +218,13 @@ describe('séance de jeu : préparation d’une partie classique', () => {
     expect(run.perks.loot.pool).toEqual(['lamps', 'partition', 'pick', 'strings'])
   })
 
-  it('le médiator neuf veille s’il est activé, et ne tombe alors pas en butin', () => {
-    const armed = classic({
-      inventory: inventoryWith({ consumables: { pick: 1 }, armed: ['pick'] }),
-    })
+  it('le médiator neuf veille s’il en reste en réserve, et ne tombe alors pas en butin', () => {
+    const armed = classic({ inventory: inventoryWith({ consumables: { pick: 1 } }) })
     expect(armed.perks.revive).toBe(true)
     expect(armed.perks.loot.pool).not.toContain('pick')
-    const stored = classic({ inventory: inventoryWith({ consumables: { pick: 1 } }) })
-    expect(stored.perks.revive).toBe(false)
-    expect(stored.perks.loot.pool).toContain('pick')
+    const none = classic({ inventory: EMPTY_INVENTORY })
+    expect(none.perks.revive).toBe(false)
+    expect(none.perks.loot.pool).toContain('pick')
   })
 
   it('les améliorations agissent sur chaque partie, le répit s’ajoute aux amplis', () => {
@@ -300,7 +298,6 @@ describe('séance de jeu : préparation d’un combat', () => {
   it('chaque consommable dépensé agit sur le combat et sort du butin', () => {
     const inventory = inventoryWith({
       consumables: { pick: 1 },
-      armed: ['pick'],
       upgrades: ['humbucker'],
     })
     const { loadout, scoreBoost } = boss({ inventory, used: [...START_CONSUMABLES] })
@@ -338,14 +335,13 @@ describe('séance de jeu : départ', () => {
     resetChallengeRecords()
   })
 
-  /** Réserve d'un exemplaire de chaque consommable, tous activés. */
+  /** Réserve d'un exemplaire de chaque consommable, tous activés d'office. */
   const stockAll = () =>
     updateWallet((state) => ({
       ...state,
       inventory: {
         ...state.inventory,
         consumables: Object.fromEntries(ALL_CONSUMABLES.map((id) => [id, 1])),
-        armed: ALL_CONSUMABLES,
       },
     })).inventory
 
@@ -357,23 +353,24 @@ describe('séance de jeu : départ', () => {
     expect(run.perks.partition).toHaveLength(ITEM_RULES.partition.notes)
     expect(run.perks.loot.pool).toEqual([])
     const after = readWallet().inventory
-    expect(after.armed).toEqual(['pick'])
+    expect(isArmed(after, 'pick')).toBe(true)
     expect(ownedCount(after, 'pick')).toBe(1)
     for (const id of START_CONSUMABLES) expect(ownedCount(after, id)).toBe(0)
   })
 
-  it('un consommable en réserve mais non activé ne part pas', () => {
+  it('un consommable en réserve part d’office, un exemplaire par partie', () => {
     updateWallet((state) => ({
       ...state,
-      inventory: { ...state.inventory, consumables: { lamps: 2 }, armed: [] },
+      inventory: { ...state.inventory, consumables: { lamps: 2 } },
     }))
-    const run = startClassicGame({
-      inventory: readWallet().inventory,
-      level: TEST_LEVEL,
-      gameIndex: 0,
-    })
-    expect(run.scoreBoost).toBe(1)
-    expect(ownedCount(readWallet().inventory, 'lamps')).toBe(2)
+    const start = () =>
+      startClassicGame({ inventory: readWallet().inventory, level: TEST_LEVEL, gameIndex: 0 })
+    expect(start().scoreBoost).toBe(ITEM_RULES.lamps.scoreMultiplier)
+    expect(ownedCount(readWallet().inventory, 'lamps')).toBe(1)
+    expect(start().scoreBoost).toBe(ITEM_RULES.lamps.scoreMultiplier)
+    // Réserve vide : la partie suivante joue sans.
+    expect(start().scoreBoost).toBe(1)
+    expect(ownedCount(readWallet().inventory, 'lamps')).toBe(0)
   })
 
   it('une partie lit le héros choisi et la progression du moment', () => {
@@ -396,7 +393,7 @@ describe('séance de jeu : départ', () => {
     expect(prepared.scoreBoost).toBe(ITEM_RULES.lamps.scoreMultiplier)
     expect(prepared.loadout.perks?.revive).toBe(true)
     const after = readWallet().inventory
-    expect(after.armed).toEqual(['pick'])
+    expect(isArmed(after, 'pick')).toBe(true)
     for (const id of START_CONSUMABLES) expect(ownedCount(after, id)).toBe(0)
   })
 })

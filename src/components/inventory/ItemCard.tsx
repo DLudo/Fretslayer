@@ -5,7 +5,6 @@ import { Coin } from '@/components/game/coins'
 import { formatScore } from '@/components/game/hud'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
 import { useWallet } from '@/game/coins'
 import {
   buyItem,
@@ -15,7 +14,6 @@ import {
   itemInfo,
   isUpgradeId,
   ownedCount,
-  setArmed,
   type ItemInfo,
 } from '@/game/items'
 import { cn } from '@/lib/utils'
@@ -29,8 +27,9 @@ const DONE_MS = 2000
 /**
  * Carte d'un objet de l'inventaire : son effet, son prix, ce que le joueur en
  * possède. Un achat se confirme d'un second appui, pour qu'un toucher
- * malencontreux ne dépense rien. Un consommable en réserve s'active pour la
- * prochaine partie ; une amélioration acquise est simplement installée.
+ * malencontreux ne dépense rien. Un consommable acheté est activé d'office :
+ * la prochaine partie en consommera un ; une amélioration acquise est
+ * simplement installée.
  */
 export function ItemCard({ item }: { item: ItemInfo }): ReactNode {
   const id = useId()
@@ -127,24 +126,19 @@ export function ItemCard({ item }: { item: ItemInfo }): ReactNode {
             En réserve :{' '}
             <strong className="font-semibold text-foreground tabular-nums">{stock}</strong>
           </span>
-          <label className="inline-flex items-center gap-2 select-none">
-            <Switch
-              checked={armed}
-              disabled={stock === 0}
-              onCheckedChange={(next) => consumableId && setArmed(consumableId, next)}
-              className={look.toggle}
-            />
-            <span className={cn(stock === 0 && 'text-muted-foreground')}>
-              Activer pour la prochaine partie
+          {armed && (
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Check aria-hidden className="size-4" />
+              En service dès la prochaine partie
             </span>
-          </label>
+          )}
         </div>
       )}
 
       <p role="status" className="min-h-0 text-xs text-muted-foreground empty:hidden">
         {done
           ? consumable
-            ? 'Acheté : il t’attend dans ta réserve.'
+            ? 'Acheté : il est activé pour ta prochaine partie.'
             : 'Achetée : elle agit dès ta prochaine partie.'
           : !installed && prerequisite
             ? `Nécessite d’abord : ${itemInfo(prerequisite).name}.`

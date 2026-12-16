@@ -14,7 +14,6 @@ import {
   isArmed,
   ownedCount,
   revivedByBoughtPick,
-  setArmed,
   spendArmed,
 } from '@/game/items'
 import type { PitchClass } from '@/game/music/notes'
@@ -219,11 +218,11 @@ describe('médiator neuf : inventaire', () => {
     })
     expect(buyItem('pick')).toBe('bought')
     expect(readWallet().balance).toBe(5_000)
-    setArmed('pick', true)
-    // Le départ d'une partie ne le consomme pas : il veille.
+    // Activé dès l'achat, le départ d'une partie ne le consomme pas : il veille.
+    expect(isArmed(readWallet().inventory, 'pick')).toBe(true)
     consumeArmed(['lamps', 'partition'])
     expect(isArmed(readWallet().inventory, 'pick')).toBe(true)
-    // Il sert : un exemplaire de moins, et il se désactive.
+    // Il sert : un exemplaire de moins, et la réserve vide ne veille plus.
     expect(spendArmed('pick')).toBe(true)
     const after = readWallet().inventory
     expect(ownedCount(after, 'pick')).toBe(0)

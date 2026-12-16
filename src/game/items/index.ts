@@ -15,7 +15,6 @@ export {
   hasUpgrade,
   isArmed,
   ownedCount,
-  setArmed,
   spendArmed,
   type PurchaseOutcome,
 } from './inventory'

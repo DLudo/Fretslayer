@@ -19,12 +19,13 @@ export interface CoinReceipt {
 
 /** Objets du joueur, achetés avec ses pièces (voir `@/game/items`). */
 export interface Inventory {
-  /** Consommables en réserve, par objet. */
+  /**
+   * Consommables en réserve, par objet : tous activés d'office, la prochaine
+   * partie en consommera un de chaque.
+   */
   consumables: Readonly<Partial<Record<ConsumableId, number>>>
   /** Améliorations permanentes acquises. */
   upgrades: readonly UpgradeId[]
-  /** Consommables activés : la prochaine partie en consommera un de chaque. */
-  armed: readonly ConsumableId[]
 }
 
 export interface Wallet {
@@ -38,7 +39,7 @@ export interface Wallet {
 const STORAGE_KEY = 'fretable.coins.v1'
 /** Crédits retenus : une partie déjà créditée ne l'est jamais deux fois. */
 const RECEIPTS_KEPT = 20
-export const EMPTY_INVENTORY: Inventory = { consumables: {}, upgrades: [], armed: [] }
+export const EMPTY_INVENTORY: Inventory = { consumables: {}, upgrades: [] }
 const EMPTY: Wallet = { balance: 0, receipts: [], inventory: EMPTY_INVENTORY }
 
 /** Inventaire relu du stockage : objets inconnus et quantités invalides écartés. */
@@ -54,11 +55,9 @@ function parseInventory(data: unknown): Inventory {
     }
   }
   const upgrades = Array.isArray(raw.upgrades) ? [...new Set(raw.upgrades.filter(isUpgradeId))] : []
-  // Un consommable activé n'est gardé que s'il en reste.
-  const armed = Array.isArray(raw.armed)
-    ? [...new Set(raw.armed.filter(isConsumableId))].filter((id) => (consumables[id] ?? 0) > 0)
-    : []
-  return { consumables, upgrades, armed }
+  // Ancien format : la liste `armed` des consommables activés à la main est
+  // ignorée, toute la réserve étant désormais activée d'office.
+  return { consumables, upgrades }
 }
 
 function parse(raw: string | null): Wallet {
@@ -114,7 +113,7 @@ export function creditWallet(key: string, reward: CoinReward): CoinReceipt {
 }
 
 /**
- * Change le portefeuille d'un geste (achat, activation d'un objet), sur l'état
+ * Change le portefeuille d'un geste (achat, objet consommé), sur l'état
  * relu du stockage : rien de ce qu'un autre onglet a écrit n'est écrasé.
  * `update` rend le nouvel état, ou `null` pour ne rien changer.
  */
