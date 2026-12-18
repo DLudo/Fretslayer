@@ -160,6 +160,10 @@ export const NeckShade = memo(
           {/* Masque du voile : partout, sauf sur la zone, aux bords fondus. */}
           <mask id={outside} maskUnits="userSpaceOnUse" {...box} style={{ maskType: 'alpha' }}>
             <g filter={`url(#${feather})`}>
+              {/* WebKit (Safari) borne le filtre à l'emprise de son contenu : ce cadre
+                  transparent la porte au manche entier, sans quoi l'inversion ne voile
+                  qu'un liseré autour de la zone. */}
+              <rect {...box} fillOpacity={0} />
               <g clipPath={`url(#${lit})`}>
                 {bands.map(({ s, points }) => (
                   <polygon
