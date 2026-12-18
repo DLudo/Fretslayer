@@ -20,6 +20,10 @@
   --string: oklch(0.82 0 0);
   --string-wound: oklch(0.68 0 0);
   --fret-number: oklch(0.68 0 0);
+  /* Trame des zones hors devinette (une corde, une position) : voile sombre et
+     son opacité, que suivent aussi les numéros de ces cases */
+  --neck-shade: oklch(0 0 0);
+  --neck-shade-opacity: 0.5;
 
   /* — Repère (le point à deviner) — */
   --marker: oklch(0.985 0 0);
