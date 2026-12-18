@@ -18,7 +18,8 @@ export const GAME_BACKDROP_CLASS = 'game-backdrop'
  * Décor des parties classiques (arcade et Custom practice comprises), dans la
  * nouvelle direction artistique : le Slayer dans sa forêt de racines (règle
  * `.forest-backdrop` de `index.css`). Une seule image statique, peinte en
- * plein éclat (WebP 1280 × 800, ≈ 60 Ko), son côté gauche assombri.
+ * plein éclat (WebP 2560 × 1600, ≈ 110 Ko, net sur écran Retina), son côté
+ * gauche assombri.
  */
 export const CLASSIC_BACKDROP_CLASS = 'forest-backdrop'
 
