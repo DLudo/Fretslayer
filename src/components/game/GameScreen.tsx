@@ -31,6 +31,7 @@ import {
   type GuardianLoot,
 } from '@/game/session'
 import { useTriadRing } from '@/game/engine/useTriadRing'
+import { guessZone } from '@/game/engine/zone'
 import { useGameSounds } from '@/audio'
 import { answerOf, rememberAnswer } from '@/game/stats'
 import { createNeckLayout } from '@/game/fretboard/geometry'
@@ -636,6 +637,8 @@ export function GameScreen({
             layout={layout}
             marker={marker}
             ghosts={ghosts}
+            // Corde par corde, par positions : le reste du manche passe en retrait.
+            zone={guessZone(state, layout.tuning.strings.length)}
             overlay={overlay}
             // Monté dès l'écran de jeu : les shaders de l'orbe se compilent avant le décompte.
             underlay={violetHero ? underlay : undefined}

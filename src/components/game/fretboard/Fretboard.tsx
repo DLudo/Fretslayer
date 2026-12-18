@@ -1,6 +1,7 @@
 import { AnimatePresence, useReducedMotion } from 'motion/react'
 import { useId, useMemo, type ReactNode } from 'react'
 
+import type { NeckZone } from '@/game/engine/zone'
 import { fretName } from '@/game/fretboard/frets'
 import { inlaysUnder, type NeckLayout } from '@/game/fretboard/geometry'
 import { createProjection, type BoardProjection } from '@/game/fretboard/projection'
@@ -16,6 +17,7 @@ import { PairLink, PairTouch } from './PairLink'
 import { NeckBoard } from './NeckBoard'
 import { hasNeckImage } from './neck-image'
 import { NeckImage } from './NeckImage'
+import { NeckShade } from './NeckShade'
 
 /** Note à deviner, affichée par un point sur le manche. */
 export interface FretboardMarker {
@@ -84,6 +86,12 @@ export interface FretboardProps {
   underlay?: (projection: BoardProjection) => ReactNode
   /** Numéros de cases le long du manche (défaut : `true`). */
   showFretNumbers?: boolean
+  /**
+   * Zone de la devinette (une corde, une position) : le reste du manche passe
+   * en retrait derrière une trame (voir `NeckShade`), comme les numéros de ses
+   * cases. `null` : tout le manche est en jeu ; absent : pas de trame.
+   */
+  zone?: NeckZone | null
   className?: string
 }
 
@@ -115,6 +123,7 @@ export function Fretboard({
   overlay,
   underlay,
   showFretNumbers = true,
+  zone,
   className,
 }: FretboardProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
@@ -167,6 +176,14 @@ export function Fretboard({
     return ids.length > 0 ? ids : NO_INLAY
   }, [layout, spot])
 
+  // Cases de la devinette, stables d'un rendu à l'autre : les numéros ne se redessinent qu'à leur changement.
+  const litMin = zone?.frets.min
+  const litMax = zone?.frets.max
+  const litFrets = useMemo(
+    () => (litMin === undefined || litMax === undefined ? null : { min: litMin, max: litMax }),
+    [litMin, litMax],
+  )
+
   return (
     <div data-slot="fretboard" className={cn('relative w-full', className)}>
       <svg
@@ -180,7 +197,9 @@ export function Fretboard({
         className="block h-auto w-full overflow-visible"
         style={{ aspectRatio: vb.width / vb.height }}
       >
-        {showFretNumbers && <FretNumbers layout={layout} fontSize={fretNumberSize} />}
+        {showFretNumbers && (
+          <FretNumbers layout={layout} fontSize={fretNumberSize} lit={litFrets} />
+        )}
         {!painted && (
           <CoveredInlaysContext value={covered}>
             <NeckBoard layout={layout} uid={uid} />
@@ -190,6 +209,10 @@ export function Fretboard({
 
       {painted && size.width > 0 && (
         <NeckImage layout={layout} projection={projection} covered={covered} />
+      )}
+
+      {zone !== undefined && size.width > 0 && (
+        <NeckShade layout={layout} painted={painted} pxPerMm={projection.pxPerMm} zone={zone} />
       )}
 
       {underlay && size.width > 0 && (
