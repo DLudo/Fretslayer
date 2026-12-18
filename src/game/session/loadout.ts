@@ -1,7 +1,7 @@
 import { NO_BOSS_PERKS, type BossLoadout } from '@/game/boss'
 import type { Inventory } from '@/game/coins'
 import { ITEM_RULES } from '@/game/config'
-import type { Perks } from '@/game/engine/types'
+import { NO_LOOT, type Perks } from '@/game/engine/types'
 import { heroPerksFor, type HeroId } from '@/game/heroes'
 import { CONSUMABLES, perksFor, type ConsumableId } from '@/game/items'
 import { BOSS_ITEMS, CLASSIC_ITEMS, scoreBoostOf } from '@/game/items/effects'
@@ -48,10 +48,13 @@ export interface ClassicLoadout {
 /**
  * Prépare une partie classique : améliorations, héros, consommables dépensés,
  * ressort du niveau (points faibles, angles morts, répit) et butin possible.
+ * Sans consommables (Custom practice), ni la réserve (médiator compris) ni le
+ * butin n'agissent.
  */
 export function classicLoadout({
-  inventory,
-  used,
+  inventory: owned,
+  consumables = true,
+  used: spent,
   stats,
   level,
   gameIndex,
@@ -65,7 +68,11 @@ export function classicLoadout({
   progress: Progress
   /** Héros choisi dans l'inventaire (`selectedHero`). */
   hero: HeroId
+  /** `false` : aucun consommable, ni de la réserve ni en butin (Custom practice). */
+  consumables?: boolean
 }): ClassicLoadout {
+  const inventory = consumables ? owned : { ...owned, consumables: {} }
+  const used = consumables ? spent : []
   // Partition : les cases les plus fragiles du joueur, dans le périmètre du niveau.
   const board = boardPositions([level])
   const partition = used.includes('partition')
@@ -102,11 +109,13 @@ export function classicLoadout({
       focus,
       // Butin : tout consommable qui n'agit pas déjà sur la partie peut tomber,
       // et s'applique aussitôt remporté (sans passer par l'inventaire).
-      loot: CLASSIC_ITEMS.loot(
-        inventory,
-        used,
-        partitionPositions(stats, board, ITEM_RULES.partition.notes, random),
-      ),
+      loot: consumables
+        ? CLASSIC_ITEMS.loot(
+            inventory,
+            used,
+            partitionPositions(stats, board, ITEM_RULES.partition.notes, random),
+          )
+        : NO_LOOT,
     },
   }
 }

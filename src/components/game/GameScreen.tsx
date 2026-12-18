@@ -121,6 +121,8 @@ export interface ArcadeGame {
   kind?: string
   /** `false` : la partie ne paie aucune pièce (Custom practice). */
   coins?: boolean
+  /** `false` : aucun consommable, ni de la réserve ni en butin (Custom practice). */
+  consumables?: boolean
   /** Lancée dès l'écran monté : la modale de réglages a tenu lieu de panneau de départ. */
   autoStart?: boolean
   /** Retour aux réglages de la séance, proposé sur l'écran de fin. */
@@ -240,7 +242,12 @@ export function GameScreen({
     void requestLandscape()
     // Séance de jeu : les consommables activés quittent la réserve, et la
     // partie se prépare (améliorations, héros, ressort du niveau, butin).
-    const run = startClassicGame({ inventory, level: state.level, gameIndex })
+    const run = startClassicGame({
+      inventory,
+      level: state.level,
+      gameIndex,
+      consumables: arcade?.consumables !== false,
+    })
     setScoreBoost(run.scoreBoost)
     setGuardianLoot(run.guardianLoot)
     game.start(run.perks)

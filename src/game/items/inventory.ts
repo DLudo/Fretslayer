@@ -13,8 +13,12 @@ export function hasUpgrade(inventory: Inventory, id: UpgradeId): boolean {
   return inventory.upgrades.includes(id)
 }
 
+/**
+ * Un consommable est activé dès l'achat, sans interrupteur : tant qu'il en
+ * reste en réserve, la prochaine partie en profite.
+ */
 export function isArmed(inventory: Inventory, id: ConsumableId): boolean {
-  return inventory.armed.includes(id) && ownedCount(inventory, id) > 0
+  return ownedCount(inventory, id) > 0
 }
 
 function withInventory(state: Wallet, inventory: Partial<Inventory>): Wallet {
@@ -23,7 +27,8 @@ function withInventory(state: Wallet, inventory: Partial<Inventory>): Wallet {
 
 /**
  * Achète un objet : son prix est débité et l'objet rangé d'un même geste. Un
- * consommable s'ajoute à la réserve ; une amélioration ne s'achète qu'une fois.
+ * consommable s'ajoute à la réserve, activé d'office ; une amélioration ne
+ * s'achète qu'une fois.
  */
 export function buyItem(id: ItemId): PurchaseOutcome {
   const item = itemInfo(id)
@@ -58,43 +63,28 @@ export function buyItem(id: ItemId): PurchaseOutcome {
   return outcome
 }
 
-/** Active (ou non) un consommable pour la prochaine partie ; sans réserve, rien ne change. */
-export function setArmed(id: ConsumableId, armed: boolean): void {
-  updateWallet((state) => {
-    const { inventory } = state
-    if (armed === isArmed(inventory, id)) return null
-    if (armed && ownedCount(inventory, id) === 0) return null
-    const others = inventory.armed.filter((other) => other !== id)
-    return withInventory(state, { armed: armed ? [...others, id] : others })
-  })
-}
-
 /**
- * Au départ d'une partie : consomme un exemplaire de chaque consommable activé
- * parmi `usable`, et le désactive (une activation vaut pour une partie). Rend
- * ceux qui ont servi.
+ * Au départ d'une partie : consomme un exemplaire de chaque consommable de
+ * `usable` encore en réserve (tous sont activés). Rend ceux qui ont servi.
  */
 export function consumeArmed(usable: readonly ConsumableId[]): ConsumableId[] {
   const used: ConsumableId[] = []
   updateWallet((state) => {
     const { inventory } = state
-    const spent = inventory.armed.filter((id) => usable.includes(id) && isArmed(inventory, id))
+    const spent = usable.filter((id) => isArmed(inventory, id))
     if (spent.length === 0) return null
     used.push(...spent)
     const consumables = { ...inventory.consumables }
     for (const id of spent) consumables[id] = ownedCount(inventory, id) - 1
-    return withInventory(state, {
-      consumables,
-      armed: inventory.armed.filter((id) => !spent.includes(id)),
-    })
+    return withInventory(state, { consumables })
   })
   return used
 }
 
 /**
  * Consomme un exemplaire de ce consommable au moment où il sert (le médiator
- * neuf, quand il relève le joueur), et le désactive. Rend `false` s'il n'était
- * plus activé (réserve vide, désactivé entre-temps) : rien n'est alors débité.
+ * neuf, quand il relève le joueur). Rend `false` si la réserve s'est vidée
+ * entre-temps : rien n'est alors débité.
  */
 export function spendArmed(id: ConsumableId): boolean {
   let spent = false
@@ -104,7 +94,6 @@ export function spendArmed(id: ConsumableId): boolean {
     spent = true
     return withInventory(state, {
       consumables: { ...inventory.consumables, [id]: ownedCount(inventory, id) - 1 },
-      armed: inventory.armed.filter((other) => other !== id),
     })
   })
   return spent

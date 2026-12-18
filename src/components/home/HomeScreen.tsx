@@ -38,7 +38,7 @@ const grantTestCoins = () =>
 
 /**
  * Écran d'accueil : jouer (le monde, ou une partie d'arcade d'une minute),
- * ouvrir l'inventaire pour acheter et activer des objets avec les pièces
+ * ouvrir l'inventaire pour acheter des objets (activés d'office) avec les pièces
  * gagnées, ou les statistiques pour voir sa progression sur le manche. Le
  * solde et les objets actifs y sont rappelés.
  */

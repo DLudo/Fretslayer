@@ -32,7 +32,7 @@ export function InventoryScreen({ onBack }: InventoryScreenProps): ReactNode {
       <div className="mx-auto grid max-w-3xl gap-8 md:grid-cols-2 md:gap-6">
         <ItemSection
           title="Consommables"
-          hint="À usage unique : active-en un avant une partie ou un combat contre le boss, il sera consommé à son départ ; le médiator, lui, attend la partie où il te sauve."
+          hint="À usage unique et activés dès l’achat : chaque partie ou combat contre le boss consomme à son départ un exemplaire de chacun ; le médiator, lui, attend la partie où il te sauve."
           items={CONSUMABLES}
         />
         <ItemSection

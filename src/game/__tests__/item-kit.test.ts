@@ -100,10 +100,9 @@ describe('kit des consommables : départ', () => {
     expect(scoreBoostOf([])).toBe(1)
   })
 
-  it('médiator activé, cordes neuves prolongées par le humbucker, bière, écho et lampes', () => {
+  it('médiator en réserve, cordes neuves prolongées par le humbucker, bière, écho et lampes', () => {
     const inventory = inventoryWith({
       consumables: { pick: 1 },
-      armed: ['pick'],
       upgrades: ['humbucker'],
     })
     const used: ConsumableId[] = ['lamps', 'strings', 'beer', 'echo']
@@ -120,13 +119,15 @@ describe('kit des consommables : départ', () => {
     expect(scoreBoostOf(used)).toBe(ITEM_RULES.lamps.scoreMultiplier)
   })
 
-  it('le médiator en réserve mais non activé ne veille pas', () => {
+  it('le médiator veille dès qu’il en reste en réserve, activé d’office', () => {
     const inventory = inventoryWith({ consumables: { pick: 2 } })
-    expect(CLASSIC_ITEMS.armed(inventory, []).revive).toBe(false)
+    expect(CLASSIC_ITEMS.armed(inventory, []).revive).toBe(true)
+    expect(BOSS_ITEMS.armed(inventory, []).revive).toBe(true)
+    expect(CLASSIC_ITEMS.armed(EMPTY_INVENTORY, []).revive).toBe(false)
   })
 
   it('le butin possible écarte les consommables dépensés et le médiator qui veille', () => {
-    const watching = inventoryWith({ consumables: { pick: 1 }, armed: ['pick'] })
+    const watching = inventoryWith({ consumables: { pick: 1 } })
     expect(CLASSIC_ITEMS.loot(watching, ['lamps', 'echo'], CASES)).toEqual({
       pool: ['partition', 'strings', 'beer'],
       partition: CASES,

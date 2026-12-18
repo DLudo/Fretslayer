@@ -17,16 +17,29 @@ import {
 /**
  * Départ d'une partie classique : les consommables activés quittent la
  * réserve (sauf le médiator neuf), puis la partie se prépare d'après
- * l'inventaire, les statistiques et la progression du moment.
+ * l'inventaire, les statistiques et la progression du moment. Sans
+ * consommables (Custom practice), la réserve reste intacte.
  */
 export function startClassicGame(
-  { inventory, level, gameIndex }: { inventory: Inventory; level: LevelConfig; gameIndex: number },
+  {
+    inventory,
+    level,
+    gameIndex,
+    consumables = true,
+  }: {
+    inventory: Inventory
+    level: LevelConfig
+    gameIndex: number
+    /** `false` : aucun consommable, ni de la réserve ni en butin (Custom practice). */
+    consumables?: boolean
+  },
   random: () => number = Math.random,
 ): ClassicLoadout {
-  const used = consumeArmed(START_CONSUMABLES)
+  const used = consumables ? consumeArmed(START_CONSUMABLES) : []
   const progress = readProgress()
   return classicLoadout({
     inventory,
+    consumables,
     used,
     stats: readStats(),
     level,
