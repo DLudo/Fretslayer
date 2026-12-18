@@ -41,7 +41,7 @@ import type { PitchClass } from '@/game/music/notes'
 import { requestLandscape } from '@/lib/landscape'
 import { cn } from '@/lib/utils'
 import { AssistBanner } from './AssistBanner'
-import { GAME_BACKDROP_CLASS } from './backdrop'
+import { CLASSIC_BACKDROP_CLASS } from './backdrop'
 import type { LevelRule } from './level-rules'
 import { Fretboard, type FretboardGhost } from './fretboard'
 import { NoteNamesLayer } from './fretboard/NoteNamesLayer'
@@ -64,6 +64,25 @@ import type { VioletOrbTarget } from './violet-orbs'
 
 const NO_GHOSTS: readonly FretboardGhost[] = []
 const NO_VIOLET: readonly VioletOrbTarget[] = []
+
+/**
+ * Marge sous le manche (mm), à la place de ses numéros de cases : le lit du
+ * clavier commence là, à 6,6 mm sous le bord du bois au bout du manche, comme
+ * sur la maquette.
+ */
+const DECK_GAP_MM = 6.6
+
+/**
+ * Clavier de la nouvelle direction artistique. Sur ordinateur, il pend sous le
+ * manche : 773 px de large au plus, son rebord monte derrière le bois, déborde
+ * de chaque côté (sans dépasser le manche sur un écran étroit) et ne couvre
+ * que le haut des touches. Sur écran bas (téléphone en paysage), il se détache
+ * au bas de l'écran, sur toute sa largeur, sous un simple rebord.
+ */
+const DECK_PIANO = cn(
+  'max-w-[48.3125rem] [--piano-lip:4px] [--piano-rail-overhang:clamp(0px,calc((100vw-100cqw)/2-3rem),9.7cqw)] [--piano-rail-radius:999px] [--piano-rail-rise:9cqw] [&_[data-slot=piano-keybed]]:[--keybed-h:clamp(5rem,min(16cqw,27dvh),8.5rem)]',
+  'short:max-w-none short:[--piano-lip:initial] short:[--piano-rail-overhang:0px] short:[--piano-rail-radius:0px] short:[--piano-rail-rise:0px]',
+)
 
 /**
  * Orbe des notes violettes : chargée à part, et seulement avec les héros qui en
@@ -174,9 +193,15 @@ export function GameScreen({
   const ranked = games !== undefined && games > 1
   const hudTitle = ranked ? `${level.title} · ${gameIndex + 1}/${games}` : level.title
   const panelTitle = ranked ? `${level.title} · partie ${gameIndex + 1} sur ${games}` : level.title
-  // Cordes à vide comprises : leur repère se tient à gauche du sillet.
+  // Cordes à vide comprises : leur repère se tient à gauche du sillet. Pas de
+  // numéros de cases : le clavier s'accroche sous le manche.
   const layout = useMemo(
-    () => createNeckLayout({ tuning: game.tuning, openStrings: true }),
+    () =>
+      createNeckLayout({
+        tuning: game.tuning,
+        openStrings: true,
+        padding: { bottom: DECK_GAP_MM },
+      }),
     [game.tuning],
   )
   const playing = state.phase === 'playing'
@@ -609,7 +634,7 @@ export function GameScreen({
     <div
       data-slot="game-screen"
       data-hero={state.perks.hero === 'none' ? undefined : state.perks.hero}
-      className={cn(GAME_BACKDROP_CLASS, 'flex h-dvh flex-col overflow-hidden', className)}
+      className={cn(CLASSIC_BACKDROP_CLASS, 'flex h-dvh flex-col overflow-hidden', className)}
     >
       <LevelHud
         state={state}
@@ -622,13 +647,20 @@ export function GameScreen({
       <main
         ref={mainRef}
         data-slot="game-stage"
-        className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-[clamp(1rem,6vh,4.5rem)] px-4 pt-2 pb-[clamp(0.75rem,3vh,1.5rem)]"
+        className="relative flex min-h-0 flex-1 flex-col items-center px-4 pt-2 pb-[clamp(0.75rem,3vh,1.5rem)] short:px-0 short:pb-0.5"
       >
+        {/*
+         * Sur ordinateur, manche et clavier forment un bloc posé au premier
+         * quart de l'espace libre : le décor se découvre dessous. Sur écran
+         * bas, le manche reste en haut et le clavier descend au bas de l'écran.
+         */}
+        <div aria-hidden data-slot="stage-spacer" className="min-h-0 flex-1 short:hidden" />
+        {/* Au-dessus du clavier : le rebord de celui-ci passe derrière le bois. */}
         <div
           ref={boardRef}
           data-slot="game-board"
           data-combo={tier ?? undefined}
-          className="relative w-full"
+          className="relative z-[1] w-full"
           style={
             run ? { maxWidth: boardMaxWidth, ...SCALE_RUN_BOARD } : { maxWidth: boardMaxWidth }
           }
@@ -639,14 +671,21 @@ export function GameScreen({
             ghosts={ghosts}
             // Corde par corde, par positions : le reste du manche passe en retrait.
             zone={guessZone(state, layout.tuning.strings.length)}
+            showFretNumbers={false}
             overlay={overlay}
             // Monté dès l'écran de jeu : les shaders de l'orbe se compilent avant le décompte.
             underlay={violetHero ? underlay : undefined}
           />
           <StartCountdown state={state} />
         </div>
+        <div aria-hidden data-slot="stage-spacer" className="hidden min-h-0 flex-1 short:block" />
         {/* Hors partie, le piano sort du parcours clavier et de l'arbre d'accessibilité. */}
-        <div ref={pianoRef} data-slot="game-piano" className="w-full" inert={!playing || suspended}>
+        <div
+          ref={pianoRef}
+          data-slot="game-piano"
+          className="relative isolate w-full"
+          inert={!playing || suspended}
+        >
           <Piano
             onPress={game.guess}
             pressed={pressed}
@@ -654,8 +693,10 @@ export function GameScreen({
             feedback={feedback}
             nudge={nudge}
             disabled={!playing || suspended}
+            className={DECK_PIANO}
           />
         </div>
+        <div aria-hidden data-slot="stage-spacer" className="min-h-0 flex-[3] short:hidden" />
         {/* Annonces empilées au-dessus du manche : deux peuvent se croiser sans se masquer. */}
         <div
           data-slot="stage-banners"

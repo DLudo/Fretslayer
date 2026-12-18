@@ -98,20 +98,37 @@ const SURFACE_PRESS_DURATION = 'duration-40'
 const SURFACE_RELEASE_DURATION = 'duration-180'
 
 /*
- * Étiquettes des touches blanches. Chaque taille est le minimum entre une
- * fraction de la largeur du piano (cqw) et une fonction de la hauteur du lit de
- * touches (`--keybed-h`, défini par <Piano>) : sur un piano bas, l'empilement
- * marge + nom + raccourci rétrécit pour tenir sous les touches noires.
- * Garde-fou : la zone d'étiquette commence sous les touches noires et, si le
- * contenu déborde, il déborde vers le bas (`mt-auto`), jamais sous une noire.
+ * Touche façon clavier d'ordinateur : une jupe biseautée (`piano-key-surface`,
+ * dégradé conique, plus claire sur le devant), sous un plateau (`piano-key-cap`)
+ * en léger retrait, qui porte le nom de la note. Proportions relevées sur la
+ * maquette (touche blanche de 107 × 121 px, plateau de 80 × 101 px) ; tailles
+ * de texte et arrondis suivent la largeur du piano (cqw) et la hauteur du lit
+ * de touches (`--keybed-h`, défini par <Piano>).
  */
-const WHITE_LABEL =
-  'bottom-[clamp(5px,min(3.4cqw,calc(var(--keybed-h)*0.15_-_9px)),18px)] gap-[clamp(2px,min(1.1cqw,calc(var(--keybed-h)*0.045_-_2px)),7px)]'
-const WHITE_LABEL_STYLE: CSSProperties = { top: `calc(${BLACK_KEY_HEIGHT * 100}% + 2px)` }
+const WHITE_SIDE =
+  'bg-[conic-gradient(var(--key-side-dim)_-13.9%,var(--key-side-shadow)_1.3%,var(--key-side-light)_37%,var(--key-side-mid)_61.5%,var(--key-side-dim)_86.1%,var(--key-side-shadow)_101.3%)]'
+const WHITE_CAP =
+  'inset-x-[12.5%] top-0 bottom-[16.5%] rounded-b-[clamp(4px,1cqw,8px)] border-[length:clamp(1px,0.26cqw,2px)] border-key-cap-rim bg-[linear-gradient(-35deg,var(--key-cap-light)_26%,var(--key-cap-dark)_90%)]'
+const BLACK_SIDE =
+  'bg-[conic-gradient(from_-29deg,var(--key-black-side-dark),var(--key-black-side-light)_49%,var(--key-black-side-dark))]'
+const BLACK_CAP =
+  'inset-x-[19%] top-0 bottom-[24%] rounded-b-[clamp(3px,0.65cqw,5px)] border border-key-black-cap-rim'
+
+/*
+ * Nom de la note, sur le plateau, au-dessus du flash de retour. Blanche : centré
+ * entre le bas des noires et le bord du plateau (le solfège, plus large que les
+ * lettres de la maquette, ne tiendrait pas entre deux noires). Noire : au bas
+ * de son plateau.
+ */
 const WHITE_NAME =
-  'mt-auto text-[length:clamp(12px,min(3.2cqw,calc(var(--keybed-h)*0.092)),1rem)] text-key-white-foreground'
-const WHITE_HINT =
-  'h-[clamp(12px,min(4.2cqw,calc(var(--keybed-h)*0.125)),21px)] min-w-[clamp(12px,min(4.2cqw,calc(var(--keybed-h)*0.125)),21px)] px-[clamp(3px,1cqw,5px)] text-[length:clamp(9px,min(2.6cqw,calc(var(--keybed-h)*0.08)),12px)]'
+  'bottom-[16.5%] items-center text-[length:min(3.6cqw,calc(var(--keybed-h)*0.2))] text-key-cap-label'
+const WHITE_NAME_STYLE: CSSProperties = { top: `calc(${BLACK_KEY_HEIGHT * 100}% + 2px)` }
+const BLACK_NAME =
+  'bottom-[33%] text-[length:clamp(11px,min(2.4cqw,calc(var(--keybed-h)*0.14)),18.5px)] text-key-black-cap-label'
+
+/** Raccourci clavier, gravé sur le devant de la jupe, sous le plateau. */
+const HINT =
+  'h-auto min-w-0 gap-[0.1em] bg-transparent p-0 font-mono text-[length:clamp(8px,calc(var(--keybed-h)*0.085),11px)] leading-none font-medium'
 
 /** Fenêtre pendant laquelle un `click` est attribué au `pointerdown` qui le précède. */
 const CLICK_AFTER_POINTER_MS = 1000
@@ -234,31 +251,56 @@ export function PianoKey({
         ref={surface}
         data-slot="piano-key-surface"
         className={cn(
-          'absolute transition-[background-color,box-shadow,translate] ease-out',
+          'absolute transition-[translate] ease-out',
           down ? SURFACE_PRESS_DURATION : SURFACE_RELEASE_DURATION,
           white
             ? [
-                'inset-x-px inset-y-0 rounded-b-[clamp(4px,1.3cqw,8px)] group-focus-visible:inset-ring-[3px] group-focus-visible:inset-ring-key-white-foreground/45',
-                down
-                  ? 'translate-y-[2px] bg-key-white-pressed shadow-[inset_0_-2px_0_color-mix(in_oklab,var(--key-border)_14%,transparent),inset_0_10px_8px_-8px_color-mix(in_oklab,var(--key-border)_60%,transparent)]'
-                  : 'bg-key-white shadow-[inset_0_-6px_0_color-mix(in_oklab,var(--key-border)_13%,transparent),inset_0_10px_8px_-8px_color-mix(in_oklab,var(--key-border)_45%,transparent),0_2px_0_color-mix(in_oklab,var(--key-border)_80%,transparent)]',
-                !down && !disabled && 'group-hover:bg-key-white-hover',
+                'inset-x-[1.5px] inset-y-0 rounded-b-[clamp(4px,1cqw,8px)]',
+                WHITE_SIDE,
+                down && 'translate-y-[2px]',
               ]
             : [
-                'inset-0 rounded-b-[clamp(3px,0.9cqw,5px)] group-focus-visible:inset-ring-[3px] group-focus-visible:inset-ring-key-black-foreground/80',
-                // Reflet sur le dessus de la touche.
-                'before:absolute before:inset-x-[14%] before:top-0 before:h-[58%] before:rounded-b-[3px] before:bg-linear-to-b before:from-key-black-foreground/14 before:to-transparent before:transition-opacity',
-                down
-                  ? 'translate-y-[1.5px] bg-key-black-pressed shadow-[inset_0_-3px_0_color-mix(in_oklab,var(--key-black-foreground)_8%,transparent),0_1px_2px_color-mix(in_oklab,var(--key-border)_70%,transparent)] before:opacity-50'
-                  : 'shadow-[inset_1px_0_0_color-mix(in_oklab,var(--key-black-foreground)_9%,transparent),inset_-1px_0_0_color-mix(in_oklab,var(--key-black-foreground)_9%,transparent),inset_0_-7px_0_color-mix(in_oklab,var(--key-black-foreground)_10%,transparent),0_4px_5px_color-mix(in_oklab,var(--key-border)_75%,transparent)]',
-                !down &&
-                  (sharpMode
-                    ? 'bg-key-black-sharp inset-ring-2 inset-ring-key-black-foreground/60 before:from-key-black-foreground/25'
-                    : 'bg-key-black'),
-                !down && !disabled && !sharpMode && 'group-hover:bg-key-black-hover',
+                'inset-0 rounded-b-[clamp(5px,1.3cqw,10px)] shadow-[0_3px_4px_color-mix(in_oklab,var(--key-border)_60%,transparent)]',
+                BLACK_SIDE,
+                down && 'translate-y-[1.5px]',
               ],
         )}
       >
+        <span
+          data-slot="piano-key-cap"
+          className={cn(
+            'absolute transition-[background-color,box-shadow] duration-120',
+            white
+              ? [
+                  WHITE_CAP,
+                  'group-focus-visible:inset-ring-[3px] group-focus-visible:inset-ring-key-white-foreground/45',
+                ]
+              : [
+                  BLACK_CAP,
+                  'group-focus-visible:inset-ring-2 group-focus-visible:inset-ring-key-black-foreground/80',
+                  // Maj maintenue : les plateaux des dièses s'éclairent.
+                  sharpMode
+                    ? 'bg-[color-mix(in_oklab,var(--key-black-cap)_72%,var(--key-black-cap-label))] inset-ring-1 inset-ring-key-black-cap-label/70'
+                    : 'bg-key-black-cap',
+                ],
+          )}
+        />
+
+        {/* Voile d'état : la touche s'assombrit enfoncée, s'éclaire au survol. */}
+        <span
+          aria-hidden
+          data-slot="piano-key-veil"
+          className={cn(
+            'pointer-events-none absolute inset-0 rounded-[inherit] transition-colors',
+            down
+              ? 'bg-key-border/18'
+              : !disabled &&
+                  (white
+                    ? 'group-hover:bg-key-cap-rim/22'
+                    : !sharpMode && 'group-hover:bg-key-black-cap-label/12'),
+          )}
+        />
+
         {flash && (
           <motion.span
             key={flash.id}
@@ -280,45 +322,58 @@ export function PianoKey({
         <span
           data-slot="piano-key-label"
           className={cn(
-            'pointer-events-none absolute inset-x-0 flex flex-col items-center leading-none',
-            white ? WHITE_LABEL : 'bottom-[clamp(6px,1.9cqw,11px)] gap-[clamp(3px,0.8cqw,5px)]',
+            'pointer-events-none absolute inset-x-0 flex justify-center leading-none',
+            white ? WHITE_NAME : BLACK_NAME,
           )}
-          style={white ? WHITE_LABEL_STYLE : undefined}
+          style={white ? WHITE_NAME_STYLE : undefined}
         >
+          <span data-slot="piano-key-name" className="font-bold whitespace-nowrap">
+            <NoteName name={name} />
+          </span>
+        </span>
+
+        {hint && (
           <span
-            data-slot="piano-key-name"
+            data-slot="piano-key-hint-slot"
             className={cn(
-              'font-semibold tracking-tight whitespace-nowrap',
-              white
-                ? WHITE_NAME
-                : 'text-[length:clamp(11px,2.55cqw,12.5px)] text-key-black-foreground',
+              'pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center',
+              white ? 'h-[16.5%]' : 'h-[24%]',
             )}
           >
-            {name}
-          </span>
-          {hint && (
             <Kbd
               data-slot="piano-key-hint"
               className={cn(
                 // Raccourcis inutiles sans clavier : masqués quand aucun pointeur fin n'est disponible.
-                'hidden gap-[0.08em] font-mono leading-none transition-[opacity,background-color,color] duration-120 any-pointer-fine:inline-flex',
+                'hidden transition-[opacity,color] duration-120 any-pointer-fine:inline-flex',
+                HINT,
                 white
-                  ? WHITE_HINT
-                  : 'h-[clamp(14px,3.5cqw,18px)] min-w-0 px-[clamp(2px,0.6cqw,4px)] text-[length:clamp(9px,2.2cqw,11px)]',
-                white
-                  ? 'bg-key-white-foreground/8 text-key-white-foreground/65 shadow-[inset_0_-1px_0_color-mix(in_oklab,var(--key-white-foreground)_18%,transparent)]'
+                  ? 'text-key-side-shadow'
                   : sharpMode
-                    ? 'bg-key-black-foreground text-key-black'
-                    : 'bg-key-black-foreground/12 text-key-black-foreground/75',
+                    ? 'text-key-black-foreground'
+                    : 'text-key-black-cap-label',
                 hintMuted && 'opacity-25',
               )}
             >
               <HintLabel hint={hint} />
             </Kbd>
-          )}
-        </span>
+          </span>
+        )}
       </span>
     </button>
+  )
+}
+
+/** Nom d'une note, son dièse en plus petit (« Do♯ »). */
+function NoteName({ name }: { name: string }): ReactNode {
+  const sharp = name.indexOf('♯')
+  if (sharp < 0) return name
+  return (
+    <>
+      {name.slice(0, sharp)}
+      <span data-slot="piano-key-sharp" className="text-[0.64em]">
+        ♯
+      </span>
+    </>
   )
 }
 
