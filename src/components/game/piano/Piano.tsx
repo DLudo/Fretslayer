@@ -49,14 +49,23 @@ function feedbackFor(pc: PitchClass, feedback: PianoFeedback | null): PianoKeyFe
 }
 
 /**
- * Petit piano d'une octave (Do → Si) servant de pavé de réponse.
+ * Petit piano d'une octave (Do → Si) servant de pavé de réponse, aux touches
+ * façon clavier d'ordinateur (voir `PianoKey`), sous un rebord sombre qui en
+ * couvre le haut et y jette son ombre.
  *
  * Largeur : au plus ≈ 500 px, la marge latérale venant du parent ; en paysage,
  * le piano prend jusqu'à ≈ 2/3 de l'écran pour garder des touches larges.
  * Hauteur (`--keybed-h`) : suit la largeur (requêtes de conteneur), mais ne
  * dépasse pas 30 % de la hauteur d'écran, ce qui laisse la place au manche sur
- * mobile en paysage. Les étiquettes des touches blanches suivent cette hauteur
- * pour rester sous les touches noires.
+ * mobile en paysage. Les étiquettes des touches suivent cette hauteur.
+ *
+ * Le rebord se règle depuis le parent, par variables CSS (posées sur le piano
+ * ou un ancêtre) : `--piano-lip`, la part des touches qu'il couvre (10 % du lit
+ * par défaut) ; `--piano-rail-rise`, la hauteur dont il monte au-dessus du
+ * piano (pour passer sous le manche auquel le clavier est accroché) ;
+ * `--piano-rail-overhang`, son débord de chaque côté ; `--piano-rail-radius`,
+ * l'arrondi de ses coins.
+ *
  * Les appuis sont transmis dès le `pointerdown` pour une latence nulle.
  */
 export function Piano({
@@ -125,15 +134,24 @@ export function Piano({
         className,
       )}
     >
-      <div
-        data-slot="piano-case"
-        className="rounded-[clamp(8px,2.4cqw,14px)] bg-piano-case px-[clamp(4px,1.2cqw,7px)] pt-[clamp(9px,2.6cqw,14px)] pb-[clamp(4px,1.2cqw,7px)] shadow-[inset_0_1px_0_color-mix(in_oklab,var(--key-black-foreground)_14%,transparent),0_18px_36px_-18px_color-mix(in_oklab,var(--key-border)_95%,transparent)]"
-      >
+      <div data-slot="piano-case" className="relative">
         <div
           data-slot="piano-keybed"
-          className="relative grid h-(--keybed-h) grid-cols-7 rounded-b-[clamp(4px,1.3cqw,8px)] border-t-[3px] border-piano-keybed bg-piano-keybed [--keybed-h:clamp(6.5rem,min(max(8.5rem,35cqw),30dvh),11rem)]"
+          className="relative grid h-(--keybed-h) grid-cols-7 rounded-[clamp(4px,1cqw,8px)] bg-piano-keybed shadow-[0_18px_36px_-18px_color-mix(in_oklab,var(--key-border)_95%,transparent)] [--keybed-h:clamp(6.5rem,min(max(8.5rem,35cqw),30dvh),11rem)]"
         >
           {PIANO_KEYS.map(renderKey)}
+          {/* Ombre portée du rebord sur le haut des touches. */}
+          <span
+            aria-hidden
+            data-slot="piano-rail-shadow"
+            className="pointer-events-none absolute inset-x-0 top-0 z-30 h-[calc(var(--piano-lip,calc(var(--keybed-h)*0.1))+26%)] rounded-t-[inherit] bg-linear-to-b from-piano-rail-shadow to-transparent"
+          />
+          {/* Rebord : il couvre le haut des touches, et peut monter derrière le manche. */}
+          <span
+            aria-hidden
+            data-slot="piano-rail"
+            className="pointer-events-none absolute -inset-x-(--piano-rail-overhang,0px) -top-(--piano-rail-rise,0px) z-40 h-[calc(var(--piano-rail-rise,0px)+var(--piano-lip,calc(var(--keybed-h)*0.1)))] rounded-(--piano-rail-radius,clamp(4px,1cqw,8px)) bg-[linear-gradient(to_top,var(--piano-rail-edge),var(--piano-rail)_min(100%,2rem))]"
+          />
         </div>
       </div>
     </div>
