@@ -42,7 +42,7 @@ Chaque PR passe par la CI GitHub Actions (`.github/workflows/ci.yml`) : lint, ty
 
 - **Monde et niveaux** : « Jouer » ouvre le monde en cours ; ensuite, le temps de la session, il ramène au dernier monde ouvert, à la page où le joueur l'avait laissé (ou à l'étape du niveau qu'il jouait), chaque palier gardant la sienne. Tous suivent le modèle de **Hope Smasher** (palier 4 sur 6, intermédiaire), découpé en étapes, une page chacune, que l'on tourne aux flèches, aux touches ← → ou d'un glissé :
   - **Étape 1, Strings of the swamps** : les notes corde par corde, une partie de 2 minutes pour chacune des six cordes (de la corde à vide à la case 12) ;
-  - **Étape 2, Putrid boxes** : le manche par positions, dix parties de 45 s sur les cases 0 à 5 (la première position, cordes à vide comprises), puis 5 à 8, puis 8 à 12 ;
+  - **Étape 2, Putrid boxes** : le manche par positions, trois parties de 45 s sur les cases 0 à 5 (la première position, cordes à vide comprises), puis 5 à 8, puis 8 à 12 ;
   - **Étape 3, Neck of madness** : tout le manche, quinze niveaux d'une partie, numérotés, dont l'allure visée monte en dents de scie de 4,65 s à 3,2 s. Trois actes de cinq parties se closent chacun sur un **gardien** (parties 5, 10 et 15), le plus rapide de son acte, suivi d'un répit plus lent. Chaque partie a son ressort, annoncé sur l'écran de départ et rappelé par une icône sur sa carte (les gardiens, eux, portent un crâne orangé, même verrouillés) :
 
     | # | Partie | Allure · notes | Ressort |
