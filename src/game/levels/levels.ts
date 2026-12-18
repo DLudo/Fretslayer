@@ -443,9 +443,9 @@ function buildWorld(spec: WorldSpec): World {
         number: 2,
         title: 'Putrid boxes',
         kind: 'positions',
-        // Le manche par positions : dix parties de 45 s pour chacune des trois.
+        // Le manche par positions : trois parties de 45 s pour chacune des trois.
         levels: POSITIONS.map((frets, i) => ({
-          games: 10,
+          games: 3,
           level: paced({
             id: id(`position-${i + 1}`),
             number: 2 + i,

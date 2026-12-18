@@ -60,7 +60,7 @@ describe('monde Hope Smasher (palier 4)', () => {
     expect(strings.levels[5].level.title).toBe('Corde de Mi aigu')
   })
 
-  it('puis position par position : dix parties de 45 s sur les cases 0–5 (cordes à vide comprises), 5–8 et 8–12', () => {
+  it('puis position par position : trois parties de 45 s sur les cases 0–5 (cordes à vide comprises), 5–8 et 8–12', () => {
     const positions = WORLD.stages[1].levels
     expect(positions.map(({ level }) => level.frets)).toEqual([
       { min: 0, max: 5 },
@@ -69,7 +69,7 @@ describe('monde Hope Smasher (palier 4)', () => {
     ])
     expect(positions.map(({ level }) => level.number)).toEqual([2, 3, 4])
     for (const { level, games } of positions) {
-      expect(games).toBe(10)
+      expect(games).toBe(3)
       expect(level).toMatchObject({
         durationMs: 45_000,
         targetCount: 9,

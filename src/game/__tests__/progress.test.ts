@@ -77,14 +77,23 @@ describe('progression dans le monde', () => {
   })
 
   it('maîtrise un niveau à sa dernière partie gagnée : il vaut sa partie la plus faible, et débloque le suivant', () => {
-    const stars = [3, 2, 3, 1, 3, 3, 3, 2, 3, 3]
+    const stars = [3, 1, 3]
     expect(stars).toHaveLength(WORLD_LEVELS[POSITION].games)
     const progress = winAll(unlockUpTo(POSITION), POSITION, stars)
     const levels = worldProgress(progress, FIRST)
     // La carte d'un niveau maîtrisé relance sa partie la plus faible, pour l'améliorer.
-    expect(levels[POSITION]).toMatchObject({ status: 'complete', rating: 1, game: 3 })
+    expect(levels[POSITION]).toMatchObject({ status: 'complete', rating: 1, game: 1 })
     expect(levels[POSITION + 1]).toMatchObject({ status: 'current', game: 0 })
     expect(nextSlot(progress)).toEqual({ levelIndex: POSITION + 1, game: 0 })
+  })
+
+  it('relit une sauvegarde du temps où une position comptait dix parties : seules les trois premières comptent', () => {
+    // Cinq parties gagnées sur les dix d'autrefois : la position est maîtrisée.
+    const ahead = winAll(unlockUpTo(POSITION), POSITION, [3, 2, 3, 1, 3])
+    const levels = worldProgress(ahead, FIRST)
+    expect(levels[POSITION]).toMatchObject({ status: 'complete', won: 3, stars: [3, 2, 3] })
+    expect(levels[POSITION]).toMatchObject({ rating: 2, game: 1 })
+    expect(nextSlot(ahead)).toEqual({ levelIndex: POSITION + 1, game: 0 })
   })
 
   it('enchaîne les quinze niveaux de tout le manche, puis ouvre le boss', () => {
