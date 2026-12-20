@@ -21,6 +21,12 @@ const GROW_IN: Transition = {
 const EXIT: Transition = { duration: duration.instant, ease: ease.inQuad }
 /** Respiration du halo : faible amplitude, en boucle. */
 const PULSE: Transition = { duration: duration.pulse, ease: ease.inOut, repeat: Infinity }
+/**
+ * Extinction de la lueur violette d'une échéance (Eater of Sanity) : brève et
+ * franche, achevée pile à l'échéance, pour qu'une lueur encore visible
+ * promette toujours le bonus.
+ */
+const VIOLET_FADE_S = duration.base
 /** Étincelles de la triade : chacune part du point, s'éloigne et s'éteint, en boucle décalée. */
 const SPARK_COUNT = 8
 const SPARK_SECONDS = 1.5
@@ -63,6 +69,13 @@ interface MarkerDotProps {
    * gamme, héros) ; `guardian` (rouge pourpre) pour celui d'un gardien.
    */
   countdownTone?: 'bonus' | 'guardian'
+  /**
+   * Lueur violette (`--boss-violet-glow`) jusqu'à cet instant, sur l'horloge
+   * `performance.now()`, puis éteinte : Eater of Sanity, tant que la note
+   * rapporte. Elle renseigne, donc elle s'éteint aussi quand les animations
+   * sont réduites. S'ajoute à toute variante.
+   */
+  violetGlowUntil?: number
   /** Note au cœur (partie à vies) : un petit cœur gravite autour du point. */
   heart?: boolean
   /** Butin : ce consommable gravite autour du point. */
@@ -215,6 +228,7 @@ export function MarkerDot({
   countdownEndsAt,
   countdownTone = 'bonus',
   countdownSpent = false,
+  violetGlowUntil,
   heart = false,
   loot,
   reduceMotion,
@@ -224,6 +238,10 @@ export function MarkerDot({
     countdownMs && countdownEndsAt !== undefined
       ? Math.min(1, Math.max(0, (countdownEndsAt - performance.now()) / countdownMs))
       : 1,
+  )
+  // Durée de lueur violette qui reste au montage (s), figée : elle s'éteint à l'échéance.
+  const [violetLeft] = useState(() =>
+    violetGlowUntil === undefined ? 0 : Math.max(0, (violetGlowUntil - performance.now()) / 1000),
   )
   const ring = r * 1.5
   // L'anneau part de midi, en haut du point.
@@ -242,6 +260,29 @@ export function MarkerDot({
       }}
       exit={{ scale: 0.4, opacity: 0, transition: EXIT }}
     >
+      {violetLeft > 0 && violetGlowId && (
+        <motion.g
+          data-slot="fretboard-marker-violet-glow"
+          style={CENTERED}
+          initial={{ opacity: 1, scale: 1 }}
+          animate={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.5 }}
+          transition={{
+            delay: Math.max(0, violetLeft - VIOLET_FADE_S),
+            duration: Math.min(violetLeft, VIOLET_FADE_S),
+            ease: ease.inQuad,
+          }}
+        >
+          <motion.circle
+            cx={cx}
+            cy={cy}
+            r={r * 3.6}
+            fill={`url(#${violetGlowId})`}
+            style={CENTERED}
+            animate={reduceMotion ? undefined : { scale: [1, 1.15, 1], opacity: [0.8, 1, 0.8] }}
+            transition={PULSE}
+          />
+        </motion.g>
+      )}
       {variant === 'triad' && triadGlowId && (
         <motion.circle
           data-slot="fretboard-marker-triad-glow"

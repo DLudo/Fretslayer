@@ -19,7 +19,7 @@ import type { LevelConfig } from '@/game/levels/levels'
 import { guardianBeaten, rememberWin, useProgress } from '@/game/progress'
 import { hintOpacityAt, rememberHint, useHints } from '@/game/initiation'
 import { noteWindowFor } from '@/game/engine/modifiers'
-import { isNightmareNote } from '@/game/engine/hero'
+import { isNightmareNote, sanityDeadlineAt } from '@/game/engine/hero'
 import { comboTier, endScreenAt } from '@/game/engine/selectors'
 import type { GameState, GuessResult } from '@/game/engine/types'
 import { useGame } from '@/game/engine/useGame'
@@ -359,6 +359,8 @@ export function GameScreen({
           fret: state.challenge.fret,
           heart: state.challenge.heart === true,
           loot: state.challenge.loot,
+          // Eater of Sanity : la note brille de violet tant qu'elle rapporte.
+          violetGlowUntil: sanityDeadlineAt(state) ?? undefined,
           // Aura Crusher : note double, sa voisine reliée ; l'onde d'une touche déjà jouée.
           ...(state.challenge.pair
             ? {
