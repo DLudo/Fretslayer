@@ -7,10 +7,14 @@ import { ActiveItems } from '@/components/inventory'
 import { Button } from '@/components/ui/button'
 import { updateWallet } from '@/game/coins'
 import { useChallengesUnlocked } from '@/game/challenges'
+import { tierLabel, type World } from '@/game/levels/levels'
 import { useTapBurst } from '@/hooks/useTapBurst'
 import { cn } from '@/lib/utils'
 
 export interface HomeScreenProps {
+  /** Palier en cours de la campagne : son boss donne son nom au bouton qui l'ouvre. */
+  campaign: World
+  /** Ouvre la campagne sur le palier en cours (`campaign`). */
   onPlay: () => void
   /** Arcade : une partie rapide d'une minute, calée sur le temps de réaction moyen du joueur. */
   onArcade: () => void
@@ -43,6 +47,7 @@ const grantTestCoins = () =>
  * solde et les objets actifs y sont rappelés.
  */
 export function HomeScreen({
+  campaign,
   onPlay,
   onArcade,
   onChallenges,
@@ -85,9 +90,10 @@ export function HomeScreen({
         aria-label="Menu principal"
         className="flex w-full max-w-xs flex-col gap-3 short:max-w-3xl short:flex-row short:flex-wrap short:justify-center short:gap-2"
       >
-        <Button size="lg" className={BUTTON} autoFocus onClick={onPlay}>
+        <Button size="lg" className={BUTTON} data-slot="home-campaign" autoFocus onClick={onPlay}>
           <Play aria-hidden />
-          Jouer
+          {campaign.name}
+          <span className="text-xs font-normal opacity-70">{tierLabel(campaign)}</span>
         </Button>
         <Button
           size="lg"
