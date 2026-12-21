@@ -11,6 +11,7 @@ import {
   isClusterStep,
   isNightmareNote,
   levelPositions,
+  sanityDeadlineAt,
 } from '@/game/engine/hero'
 import { noteWindowFor } from '@/game/engine/modifiers'
 import { retainedScore } from '@/game/engine/rating'
@@ -344,6 +345,27 @@ describe('Eater of Sanity : tout ou rien', () => {
     expect(s.lastResult!.points).toBe(0)
     // Les étoiles se jugent sans le +30 % (la note annulée ne vaut rien).
     expect(retainedScore(s.results)).toBe(600)
+  })
+
+  it('nimbe la note de violet jusqu’à l’échéance du bonus, puis plus rien', () => {
+    const { zeroAboveMs } = HERO_RULES.eaterOfSanity
+    const s = started({ hero: 'eater-of-sanity' })
+    const deadline = sanityDeadlineAt(s)
+    expect(deadline).toBe(s.challengeShownAt! + zeroAboveMs)
+    // Trouvée pile à l'échéance, la note rapporte encore ; une milliseconde après, rien.
+    expect(answer(s, zeroAboveMs).lastResult!.points).toBeGreaterThan(0)
+    expect(answer(s, zeroAboveMs + 1).lastResult!.points).toBe(0)
+    // Pendant la révélation, pas de note en attente : pas de lueur.
+    expect(sanityDeadlineAt(answer(s, 900))).toBeNull()
+    // Sans ce héros, jamais.
+    expect(sanityDeadlineAt(started({ hero: 'nightmares-bearer' }))).toBeNull()
+  })
+
+  it('décale l’échéance d’une suspension', () => {
+    let s = started({ hero: 'eater-of-sanity' })
+    s = gameReducer(s, { type: 'suspend', now: 1500 })
+    s = gameReducer(s, { type: 'resume', now: 4500 })
+    expect(sanityDeadlineAt(s)).toBe(1000 + 3000 + HERO_RULES.eaterOfSanity.zeroAboveMs)
   })
 })
 
