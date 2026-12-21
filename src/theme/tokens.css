@@ -143,6 +143,17 @@
   --coin-shine: oklch(0.96 0.07 95);
   --coin-ink: oklch(0.5 0.11 65);
 
+  /* — Inventaire — (nouvelle direction artistique) voile noir sur le décor
+     flouté, filet des onglets, métal des cartes (intensité au repos, puis
+     survolée ou choisie), filets de la carte allumée, reflet du bouton d'achat */
+  --inventory-veil: oklch(0 0 0 / 80%);
+  --inventory-tab-rule: oklch(1 0 0 / 50%);
+  --inventory-card-sheen: 0.122;
+  --inventory-card-sheen-lit: 0.2;
+  --inventory-card-edge: oklch(0.92 0 0 / 50%);
+  --inventory-button-sheen: oklch(1 0 0 / 29%);
+  --inventory-button-sheen-strong: oklch(1 0 0 / 42%);
+
   /* Difficultés des challenges, du bleu du combo au violet des boss. */
   --grade-normal: var(--combo);
   --grade-hard: var(--combo-fire);
@@ -276,6 +287,7 @@
   --color-coin-edge: var(--coin-edge);
   --color-coin-shine: var(--coin-shine);
   --color-coin-ink: var(--coin-ink);
+  --color-inventory-tab-rule: var(--inventory-tab-rule);
   --color-grade-normal: var(--grade-normal);
   --color-grade-hard: var(--grade-hard);
   --color-grade-expert: var(--grade-expert);

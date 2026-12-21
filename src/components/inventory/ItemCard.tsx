@@ -16,8 +16,8 @@ import {
   ownedCount,
   type ItemInfo,
 } from '@/game/items'
-import { cn } from '@/lib/utils'
-import { ITEM_LOOKS } from './looks'
+import { ITEM_ART } from './art'
+import { MetalFrame } from './MetalFrame'
 
 /** Le second appui confirme l'achat ; passé ce délai, il faut recommencer (ms). */
 const CONFIRM_MS = 3000
@@ -25,10 +25,11 @@ const CONFIRM_MS = 3000
 const DONE_MS = 2000
 
 /**
- * Carte d'un objet de l'inventaire : son effet, son prix, ce que le joueur en
- * possède. Un achat se confirme d'un second appui, pour qu'un toucher
- * malencontreux ne dépense rien. Un consommable acheté est activé d'office :
- * la prochaine partie en consommera un ; une amélioration acquise est
+ * Carte d'un objet de l'inventaire : son illustration dans le cadre
+ * métallique, son effet, son prix, ce que le joueur en possède. Un achat se
+ * confirme d'un second appui, pour qu'un toucher malencontreux ne dépense
+ * rien. Un consommable acheté est activé d'office : la prochaine partie en
+ * consommera un, tant qu'il en reste en réserve ; une amélioration acquise est
  * simplement installée.
  */
 export function ItemCard({ item }: { item: ItemInfo }): ReactNode {
@@ -56,8 +57,6 @@ export function ItemCard({ item }: { item: ItemInfo }): ReactNode {
   const missing = Math.max(0, item.price - balance)
   // Amélioration qui en prolonge une autre, pas encore installée : elle attend.
   const prerequisite = item.requires && !hasUpgrade(inventory, item.requires) ? item.requires : null
-  const look = ITEM_LOOKS[item.id]
-  const Icon = look.icon
 
   const buy = () => {
     if (!confirming) return setConfirming(true)
@@ -70,82 +69,81 @@ export function ItemCard({ item }: { item: ItemInfo }): ReactNode {
       data-slot="item-card"
       data-item={item.id}
       data-armed={armed || undefined}
-      className={cn(
-        'flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-sm transition-colors',
-        armed && look.armed,
-      )}
+      className="inventory-card relative flex items-center gap-4 p-4 sm:gap-[22px] sm:px-[22px] sm:py-[19px]"
     >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className={cn('grid size-10 shrink-0 place-items-center rounded-lg', look.tone)}
-        >
-          <Icon className="size-5" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h3 id={`${id}-name`} className="leading-tight font-semibold">
+      <span aria-hidden className="inventory-card-sheen pointer-events-none absolute inset-0" />
+      <MetalFrame className="relative">
+        <img src={ITEM_ART[item.id]} alt="" draggable={false} className="size-full object-cover" />
+      </MetalFrame>
+
+      <div className="relative flex min-w-0 flex-1 flex-col gap-[11px]">
+        <div className="flex flex-col gap-1">
+          <h3 id={`${id}-name`} className="text-base leading-5">
             {item.name}
           </h3>
-          <p className="text-sm text-muted-foreground">{item.effect}</p>
+          <p className="text-sm leading-5 text-muted-foreground">{item.effect}</p>
         </div>
-      </div>
-
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums">
-          <Coin className="size-4" />
-          {formatScore(item.price)}
-          <span className="sr-only">pièces</span>
-        </span>
-        {installed ? (
-          <Badge variant="secondary" className="gap-1">
-            <Check aria-hidden />
-            Installée
-          </Badge>
-        ) : prerequisite ? (
-          <Badge variant="outline" className="gap-1">
-            <Lock aria-hidden />
-            Verrouillée
-          </Badge>
-        ) : (
-          <Button
-            size="sm"
-            variant={confirming ? 'default' : 'outline'}
-            disabled={missing > 0}
-            aria-describedby={`${id}-name`}
-            onClick={buy}
-          >
-            <ShoppingCart aria-hidden />
-            {confirming ? 'Confirmer l’achat' : 'Acheter'}
-          </Button>
-        )}
-      </div>
-
-      {consumable && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm">
-          <span className="text-muted-foreground">
-            En réserve :{' '}
-            <strong className="font-semibold text-foreground tabular-nums">{stock}</strong>
-          </span>
-          {armed && (
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <Check aria-hidden className="size-4" />
-              En service dès la prochaine partie
+        <span aria-hidden className="h-px bg-muted" />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-[31px] gap-y-1 text-sm leading-5">
+            <span className="inline-flex items-center gap-1.5 font-strong font-bold tabular-nums">
+              <Coin className="size-4" />
+              {formatScore(item.price)}
+              <span className="sr-only">pièces</span>
             </span>
+            {consumable && (
+              <span className="text-muted-foreground">
+                En réserve :{' '}
+                <strong className="font-strong font-bold text-foreground tabular-nums">
+                  {stock}
+                </strong>
+              </span>
+            )}
+          </div>
+          {installed ? (
+            <Badge
+              variant="outline"
+              className="h-8 gap-1.5 rounded-none px-2.5 text-sm font-normal"
+            >
+              <Check aria-hidden />
+              Installée
+            </Badge>
+          ) : prerequisite ? (
+            <Badge
+              variant="outline"
+              className="h-8 gap-1.5 rounded-none px-2.5 text-sm font-normal text-muted-foreground"
+            >
+              <Lock aria-hidden />
+              Verrouillée
+            </Badge>
+          ) : (
+            <Button
+              size="sm"
+              variant="ghost"
+              data-confirming={confirming || undefined}
+              disabled={missing > 0}
+              aria-describedby={`${id}-name`}
+              onClick={buy}
+              className="inventory-button rounded-none px-2.5 font-normal hover:bg-transparent dark:hover:bg-transparent"
+            >
+              <ShoppingCart aria-hidden />
+              {confirming ? 'Confirmer l’achat' : 'Acheter'}
+            </Button>
           )}
         </div>
-      )}
 
-      <p role="status" className="min-h-0 text-xs text-muted-foreground empty:hidden">
-        {done
-          ? consumable
-            ? 'Acheté : il est activé pour ta prochaine partie.'
-            : 'Achetée : elle agit dès ta prochaine partie.'
-          : !installed && prerequisite
-            ? `Nécessite d’abord : ${itemInfo(prerequisite).name}.`
-            : !installed && missing > 0
-              ? `Il te manque ${formatScore(missing)} pièces.`
-              : ''}
-      </p>
+        <p role="status" className="text-xs text-muted-foreground empty:hidden">
+          {done
+            ? consumable
+              ? 'Acheté : il est activé pour ta prochaine partie.'
+              : 'Achetée : elle agit dès ta prochaine partie.'
+            : !installed && prerequisite
+              ? `Nécessite d’abord : ${itemInfo(prerequisite).name}.`
+              : !installed && missing > 0
+                ? `Il te manque ${formatScore(missing)} pièces.`
+                : ''}
+        </p>
+      </div>
     </li>
   )
 }

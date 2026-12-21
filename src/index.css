@@ -3,6 +3,8 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 @import '@fontsource/rosarivo/400.css';
+@import '@fontsource/gentium-basic/700.css';
+@import '@fontsource/marcellus/400.css';
 @import './theme/tokens.css';
 
 @custom-variant dark (&:is(.dark *));
@@ -66,6 +68,11 @@
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   /* Police de la nouvelle direction artistique (bandeau de partie). */
   --font-display: 'Rosarivo', ui-serif, Georgia, serif;
+  /* Chiffres en gras de l'inventaire (prix, réserve, solde : style « Fretable/strong »). */
+  --font-strong: 'Gentium Basic', ui-serif, Georgia, serif;
+  /* Titres des onglets de l'inventaire (« Fretable/section-title ») : Marcellus,
+     libre (OFL), au plus près de la Forevs de la maquette, réservée à sa démo. */
+  --font-title: 'Marcellus', ui-serif, Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -238,5 +245,69 @@
   }
   100% {
     transform: translate(0, 0);
+  }
+}
+
+/*
+ * Inventaire (nouvelle direction artistique, `InventoryScreen`) : le décor de
+ * l'accueil, flouté (6,95 px, cuit dans l'image) sous un voile noir à 80 %,
+ * posé dans un seul `background` comme celui des parties. Calé aux deux tiers
+ * de sa hauteur : sur un écran bas, la maquette remonte le décor.
+ */
+.inventory-backdrop {
+  background:
+    linear-gradient(var(--inventory-veil), var(--inventory-veil)),
+    url('./assets/inventory/fond.webp') 50% 67% / cover no-repeat var(--background);
+}
+
+/*
+ * Carte d'un objet ou d'un héros : un métal rayé, éclairci en dégradé vers la
+ * gauche, posé en `screen` sur le décor (l'image est en niveaux de gris : son
+ * noir ne change rien). Le survol, le focus ou la carte choisie (`data-lit`)
+ * ravivent le métal et allument deux filets, en haut et en bas.
+ */
+.inventory-card-sheen {
+  background: url('./assets/inventory/carte.webp') 0 0 / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  opacity: var(--inventory-card-sheen);
+  transition: opacity 150ms ease-out;
+}
+.inventory-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent 2%, var(--inventory-card-edge) 57%, transparent 99%) top /
+      100% 1px no-repeat,
+    linear-gradient(to right, transparent 2%, var(--inventory-card-edge) 57%, transparent 99%)
+      bottom / 100% 1px no-repeat;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.inventory-card:is(:hover, :focus-within, [data-lit]) .inventory-card-sheen {
+  opacity: var(--inventory-card-sheen-lit);
+}
+.inventory-card:is(:hover, :focus-within, [data-lit])::after {
+  opacity: 1;
+}
+
+/* Bouton d'achat : un reflet blanc en biais, plus vif au survol et à la confirmation. */
+.inventory-button {
+  background-image: linear-gradient(
+    99.88deg,
+    var(--inventory-button-sheen) -18.58%,
+    transparent 118.01%
+  );
+}
+.inventory-button:not(:disabled):hover,
+.inventory-button[data-confirming] {
+  --inventory-button-sheen: var(--inventory-button-sheen-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inventory-card-sheen,
+  .inventory-card::after {
+    transition: none;
   }
 }

@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Tabs } from 'radix-ui'
 
 import { CoinBalance } from '@/components/game/coins'
 import { SubScreen } from '@/components/screen'
@@ -11,63 +12,92 @@ export interface InventoryScreenProps {
   onBack: () => void
 }
 
+/** Les rayons de l'inventaire, un par onglet. */
+const SHELVES = [
+  {
+    value: 'consumables',
+    title: 'Consommables',
+    note: 'À usage unique et activés dès l’achat : chaque partie ou combat contre le boss consomme à son départ un exemplaire de chacun ; le médiator, lui, attend la partie où il te sauve.',
+  },
+  {
+    value: 'upgrades',
+    title: 'Améliorations',
+    note: 'Achetées une fois, elles agissent sur toutes tes parties classiques (le boss n’a pas de jauge de combo).',
+  },
+  {
+    value: 'heroes',
+    title: 'Héros',
+    note: 'Chaque boss vaincu rejoint ta cause avec son pouvoir. Ton héros joue toutes tes parties classiques ; le boss, lui, se combat seul.',
+  },
+] as const
+
 /**
- * Inventaire du joueur, qui fait aussi boutique : les consommables, à usage
- * unique, et les améliorations permanentes, payés avec les pièces gagnées en
- * jouant. Les consommables agissent aussi contre le boss ; l'ampli, en partie
- * classique seulement.
+ * Inventaire du joueur, qui fait aussi boutique, dans la nouvelle direction
+ * artistique (maquettes Figma « Inventaire · Ordinateur » et « Inventaire ·
+ * Téléphone paysage ») : trois onglets sur le décor de l'accueil voilé de
+ * noir. Les consommables, à usage unique, et les améliorations permanentes se
+ * paient avec les pièces gagnées en jouant ; le héros, lui, se rallie en
+ * battant son boss. Les consommables agissent aussi contre le boss ; l'ampli,
+ * en partie classique seulement.
  */
 export function InventoryScreen({ onBack }: InventoryScreenProps): ReactNode {
   return (
-    <SubScreen
-      slot="inventory-screen"
-      title="Inventaire"
-      onBack={onBack}
-      trailing={<CoinBalance className="ml-auto pr-2" />}
-    >
-      {/* Le héros d'abord : il change les règles de toutes les parties. */}
-      <HeroPicker className="mb-8" />
-      {/* Les deux rayons côte à côte dès que la largeur le permet (téléphone à
-          l'horizontale compris) : la hauteur, rare, reste aux cartes. */}
-      <div className="mx-auto grid max-w-3xl gap-8 md:grid-cols-2 md:gap-6">
-        <ItemSection
-          title="Consommables"
-          hint="À usage unique et activés dès l’achat : chaque partie ou combat contre le boss consomme à son départ un exemplaire de chacun ; le médiator, lui, attend la partie où il te sauve."
-          items={CONSUMABLES}
-        />
-        <ItemSection
-          title="Améliorations permanentes"
-          hint="Achetées une fois, elles agissent sur toutes tes parties classiques (le boss n’a pas de jauge de combo)."
-          items={UPGRADES}
-        />
-      </div>
-    </SubScreen>
+    <div className="inventory-backdrop font-display">
+      <SubScreen
+        slot="inventory-screen"
+        title="Inventaire"
+        variant="display"
+        onBack={onBack}
+        trailing={
+          <CoinBalance className="ml-auto pr-2 sm:pr-0 [&_strong]:font-strong [&_strong]:font-bold" />
+        }
+        className="pt-16 pb-12 max-sm:pt-8 short:pt-8"
+      >
+        {/* Cotes de la maquette : 64 px entre l'en-tête, les onglets et les
+            cartes sur ordinateur, 32 px sur un écran bas ou étroit. */}
+        <Tabs.Root
+          defaultValue="consumables"
+          className="flex flex-col gap-16 max-sm:gap-8 short:gap-8"
+        >
+          <Tabs.List
+            aria-label="Rayons de l’inventaire"
+            className="flex flex-wrap justify-center gap-x-8 gap-y-2 max-sm:gap-x-5"
+          >
+            {SHELVES.map((shelf) => (
+              <Tabs.Trigger
+                key={shelf.value}
+                value={shelf.value}
+                className="h-[50px] border-b border-transparent font-title text-[22px] leading-7 tracking-[-0.04em] uppercase opacity-50 transition-opacity outline-none hover:opacity-75 focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:border-inventory-tab-rule data-[state=active]:opacity-100 max-sm:text-lg motion-reduce:transition-none"
+              >
+                {shelf.title}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+
+          {SHELVES.map((shelf) => (
+            <Tabs.Content key={shelf.value} value={shelf.value} className="outline-none">
+              {shelf.value === 'heroes' ? (
+                <HeroPicker />
+              ) : (
+                <ItemShelf items={shelf.value === 'consumables' ? CONSUMABLES : UPGRADES} />
+              )}
+              <p className="mx-auto mt-8 max-w-[670px] text-center text-sm leading-5 text-muted-foreground">
+                {shelf.note}
+              </p>
+            </Tabs.Content>
+          ))}
+        </Tabs.Root>
+      </SubScreen>
+    </div>
   )
 }
 
-function ItemSection({
-  title,
-  hint,
-  items,
-}: {
-  title: string
-  hint: string
-  items: readonly ItemInfo[]
-}) {
-  const id = useId()
+function ItemShelf({ items }: { items: readonly ItemInfo[] }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id={id} className="text-lg font-semibold">
-          {title}
-        </h2>
-        <p className="text-sm text-muted-foreground">{hint}</p>
-      </div>
-      <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-1">
-        {items.map((item) => (
-          <ItemCard key={item.id} item={item} />
-        ))}
-      </ul>
-    </section>
+    <ul className="mx-auto flex w-full max-w-[670px] flex-col gap-4">
+      {items.map((item) => (
+        <ItemCard key={item.id} item={item} />
+      ))}
+    </ul>
   )
 }
