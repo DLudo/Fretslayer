@@ -137,6 +137,52 @@
 }
 
 /*
+ * Accueil (nouvelle direction artistique, `HomeScreen`) : voile noir posé sur
+ * la gauche du décor, sous le logo, et reflets en biais d'un blanc translucide.
+ * Le bouton de la campagne porte toujours le sien, ravivé au survol ou au
+ * focus ; un onglet de la barre ne le prend qu'au survol ou au focus.
+ */
+.home-veil {
+  background: linear-gradient(to right, var(--home-veil), transparent 68.7%);
+}
+.home-campaign {
+  background-image: linear-gradient(
+    143.68deg,
+    transparent 3.45%,
+    var(--home-sheen) 36.87%,
+    transparent 70.29%
+  );
+}
+.home-campaign:hover,
+.home-campaign:focus-visible {
+  --home-sheen: var(--home-sheen-strong);
+}
+.home-tab:hover,
+.home-tab:focus-visible {
+  background-image: linear-gradient(
+    136.74deg,
+    transparent 1.97%,
+    var(--home-tab-sheen) 44.58%,
+    transparent 84.8%
+  );
+}
+/*
+ * Les cotes de l'accueil sont celles de la maquette de 1280 × 800 : sur un
+ * grand écran, le bloc titre et la barre grandissent d'un quart, puis de
+ * moitié, pour garder leurs proportions face au décor (qui suit l'écran).
+ */
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .home-scale {
+    zoom: 1.25;
+  }
+}
+@media (min-width: 1920px) and (min-height: 1200px) {
+  .home-scale {
+    zoom: 1.5;
+  }
+}
+
+/*
  * Liseré de danger (`DangerGlow` : fin de chrono, dernier cœur, vie basse) : une vignette rouge peinte une
  * fois (ombres intérieures statiques), dont seule l'opacité varie — animation
  * prise en charge par le compositeur, sans repeinture image après image.

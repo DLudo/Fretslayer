@@ -180,9 +180,8 @@ export default function App() {
   const progress = useProgress()
   // Monde ouvert à l'écran du monde, et dont on affronte le boss.
   const [world, setWorld] = useState<World>(() => currentWorld(readProgress()))
-  // Écrans de sélection : « Jouer » ramène au dernier monde ouvert, chacun sur
-  // la page où le joueur l'avait laissé (ou celle du niveau qu'il jouait).
-  const [browsed, setBrowsed] = useState(false)
+  // Écrans de sélection : chaque monde rouvre sur la page où le joueur l'avait
+  // laissé (ou celle du niveau qu'il jouait).
   const [pages, setPages] = useState<Readonly<Record<string, number>>>({})
   const keepPage = (target: World, page: number) =>
     setPages((current) => ({ ...current, [target.id]: page }))
@@ -259,7 +258,6 @@ export default function App() {
       ? {
           go: () => {
             setWorld(slotWorld)
-            setBrowsed(true)
             // L'écran s'ouvre sur l'étape du niveau gagné ; la mise en scène
             // tourne ensuite la page vers la prochaine partie s'il le faut.
             keepPage(slotWorld, stageIndexOf(slot.levelIndex))
@@ -272,7 +270,6 @@ export default function App() {
     const targetWorld = worldOfLevel(target.levelIndex)
     setSlot(target)
     setWorld(targetWorld)
-    setBrowsed(true)
     keepPage(targetWorld, stageIndexOf(target.levelIndex))
     setCelebration(null)
     setProgressBefore(readProgress())
@@ -287,10 +284,10 @@ export default function App() {
       <div data-slot="app-screen" className="contents" inert={prologue !== null}>
         {screen === 'home' ? (
           <HomeScreen
+            campaign={currentWorld(progress)}
             onPlay={() => {
-              // Première visite : le monde en cours ; ensuite, le dernier ouvert.
-              if (!browsed) setWorld(currentWorld(readProgress()))
-              setBrowsed(true)
+              // La campagne s'ouvre toujours sur le palier en cours.
+              setWorld(currentWorld(readProgress()))
               setCelebration(null)
               go('world')
             }}
