@@ -153,6 +153,9 @@
   --inventory-card-edge: oklch(0.92 0 0 / 50%);
   --inventory-button-sheen: oklch(1 0 0 / 29%);
   --inventory-button-sheen-strong: oklch(1 0 0 / 42%);
+  /* Éclat doré d'un achat : l'or des pièces, cœur blanc d'or */
+  --inventory-burst: var(--coin);
+  --inventory-burst-core: var(--coin-shine);
 
   /* Difficultés des challenges, du bleu du combo au violet des boss. */
   --grade-normal: var(--combo);

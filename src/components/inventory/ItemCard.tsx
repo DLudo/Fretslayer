@@ -21,8 +21,6 @@ import { MetalFrame } from './MetalFrame'
 
 /** Le second appui confirme l'achat ; passé ce délai, il faut recommencer (ms). */
 const CONFIRM_MS = 3000
-/** Durée du message « Acheté » (ms). */
-const DONE_MS = 2000
 
 /**
  * Carte d'un objet de l'inventaire : son illustration dans le cadre
@@ -36,18 +34,15 @@ export function ItemCard({ item }: { item: ItemInfo }): ReactNode {
   const id = useId()
   const { balance, inventory } = useWallet()
   const [confirming, setConfirming] = useState(false)
-  const [done, setDone] = useState(false)
+  // Numéro de l'achat qui joue son éclat doré (0 : aucun) ; il en relance un
+  // neuf à chaque achat, même pendant le précédent.
+  const [burst, setBurst] = useState(0)
 
   useEffect(() => {
     if (!confirming) return
     const timer = window.setTimeout(() => setConfirming(false), CONFIRM_MS)
     return () => window.clearTimeout(timer)
   }, [confirming])
-  useEffect(() => {
-    if (!done) return
-    const timer = window.setTimeout(() => setDone(false), DONE_MS)
-    return () => window.clearTimeout(timer)
-  }, [done])
 
   const consumableId = isConsumableId(item.id) ? item.id : null
   const consumable = consumableId !== null
@@ -61,7 +56,7 @@ export function ItemCard({ item }: { item: ItemInfo }): ReactNode {
   const buy = () => {
     if (!confirming) return setConfirming(true)
     setConfirming(false)
-    if (buyItem(item.id) === 'bought') setDone(true)
+    if (buyItem(item.id) === 'bought') setBurst((count) => count + 1)
   }
 
   return (
@@ -133,17 +128,30 @@ export function ItemCard({ item }: { item: ItemInfo }): ReactNode {
         </div>
 
         <p role="status" className="text-xs text-muted-foreground empty:hidden">
-          {done
-            ? consumable
-              ? 'Acheté : il est activé pour ta prochaine partie.'
-              : 'Achetée : elle agit dès ta prochaine partie.'
-            : !installed && prerequisite
-              ? `Nécessite d’abord : ${itemInfo(prerequisite).name}.`
-              : !installed && missing > 0
-                ? `Il te manque ${formatScore(missing)} pièces.`
-                : ''}
+          {!installed && prerequisite
+            ? `Nécessite d’abord : ${itemInfo(prerequisite).name}.`
+            : !installed && missing > 0
+              ? `Il te manque ${formatScore(missing)} pièces.`
+              : ''}
         </p>
       </div>
+
+      {/* L'achat se salue d'un éclat doré, posé par-dessus la carte : rien ne
+          bouge dans la mise en page. Les lecteurs d'écran l'entendent dire. */}
+      {burst > 0 && (
+        <span
+          key={burst}
+          aria-hidden
+          data-slot="purchase-burst"
+          className="inventory-burst [--burst-x:52px] sm:[--burst-x:68.5px]"
+          onAnimationEnd={(event) => {
+            if (!event.pseudoElement) setBurst(0)
+          }}
+        />
+      )}
+      <span role="status" className="sr-only">
+        {burst > 0 ? 'Achat effectué.' : ''}
+      </span>
     </li>
   )
 }

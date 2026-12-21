@@ -351,9 +351,101 @@
   --inventory-button-sheen: var(--inventory-button-sheen-strong);
 }
 
+/*
+ * Éclat doré d'un achat (`ItemCard`) : la carte s'embrase d'un coup puis
+ * s'éteint, liserée d'or, tandis qu'un soleil de rayons jaillit de
+ * l'illustration (`--burst-x` : son centre). Calques posés en absolu, animés
+ * en opacité et en transformation : la mise en page ne bouge pas.
+ */
+.inventory-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 60% 120% at var(--burst-x) 50%,
+    color-mix(in oklab, var(--inventory-burst-core) 70%, transparent),
+    color-mix(in oklab, var(--inventory-burst) 35%, transparent) 35%,
+    transparent 75%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--inventory-burst) 80%, transparent),
+    0 0 28px 2px color-mix(in oklab, var(--inventory-burst) 55%, transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: inventory-burst-glow 750ms ease-out;
+}
+.inventory-burst::before,
+.inventory-burst::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: var(--burst-x);
+  border-radius: 50%;
+  opacity: 0;
+}
+/* Les rayons : seize pointes d'or, qui s'ouvrent en tournant un peu. */
+.inventory-burst::before {
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  background: repeating-conic-gradient(
+    var(--inventory-burst-core) 0deg 5deg,
+    transparent 5deg 22.5deg
+  );
+  mask-image: radial-gradient(circle, black 10%, transparent 68%);
+  animation: inventory-burst-rays 650ms ease-out;
+}
+/* Le cœur : un disque blanc d'or qui gonfle et se dissipe. */
+.inventory-burst::after {
+  width: 140px;
+  height: 140px;
+  margin: -70px 0 0 -70px;
+  background: radial-gradient(
+    circle,
+    var(--inventory-burst-core),
+    color-mix(in oklab, var(--inventory-burst) 60%, transparent) 35%,
+    transparent 70%
+  );
+  animation: inventory-burst-core 500ms ease-out;
+}
+@keyframes inventory-burst-glow {
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes inventory-burst-rays {
+  0% {
+    opacity: 1;
+    transform: scale(0.2) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25) rotate(25deg);
+  }
+}
+@keyframes inventory-burst-core {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .inventory-card-sheen,
   .inventory-card::after {
     transition: none;
+  }
+  /* Sans mouvement : la carte s'illumine et s'éteint, sans rayons. */
+  .inventory-burst::before,
+  .inventory-burst::after {
+    display: none;
   }
 }
