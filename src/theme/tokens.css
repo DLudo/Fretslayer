@@ -37,6 +37,28 @@
   --key-black-pressed: oklch(0.32 0 0);
   --key-black-foreground: oklch(0.9 0 0);
   --key-border: oklch(0.12 0 0);
+  /*
+   * Touches façon clavier d'ordinateur (nouvelle direction artistique) : un
+   * plateau (`cap`) posé sur une jupe biseautée (`side`), en ivoire patiné
+   * pour les blanches, en ébène pour les noires.
+   */
+  --key-cap-light: oklch(0.883 0.012 84.6);
+  --key-cap-dark: oklch(0.626 0.015 78.2);
+  --key-cap-rim: oklch(0.932 0.006 75.4);
+  --key-cap-label: oklch(0.311 0.003 17.3 / 88%);
+  --key-side-light: oklch(0.908 0.008 73.7);
+  --key-side-mid: oklch(0.762 0.013 79.8);
+  --key-side-dim: oklch(0.609 0.016 80.7);
+  --key-side-shadow: oklch(0.485 0.006 48.6);
+  --key-black-cap: oklch(0.282 0.006 78.2);
+  --key-black-cap-rim: oklch(0.382 0.004 17.3 / 46%);
+  --key-black-cap-label: oklch(0.61 0.018 17.7 / 88%);
+  --key-black-side-light: oklch(0.419 0.005 56.3);
+  --key-black-side-dark: oklch(0 0 0);
+  /* Rebord du clavier : il couvre le haut des touches et y jette son ombre. */
+  --piano-rail: oklch(0.17 0 0);
+  --piano-rail-edge: oklch(0.285 0.01 17.8);
+  --piano-rail-shadow: oklch(0 0 0 / 50%);
 
   /* — Feedback — (seules couleurs saturées de l'interface) */
   --feedback-success: oklch(0.78 0.2 150);
@@ -192,6 +214,17 @@
   --color-key-black-pressed: var(--key-black-pressed);
   --color-key-black-foreground: var(--key-black-foreground);
   --color-key-border: var(--key-border);
+  --color-key-cap-light: var(--key-cap-light);
+  --color-key-cap-dark: var(--key-cap-dark);
+  --color-key-cap-rim: var(--key-cap-rim);
+  --color-key-cap-label: var(--key-cap-label);
+  --color-key-side-shadow: var(--key-side-shadow);
+  --color-key-black-cap: var(--key-black-cap);
+  --color-key-black-cap-rim: var(--key-black-cap-rim);
+  --color-key-black-cap-label: var(--key-black-cap-label);
+  --color-piano-rail: var(--piano-rail);
+  --color-piano-rail-edge: var(--piano-rail-edge);
+  --color-piano-rail-shadow: var(--piano-rail-shadow);
   --color-feedback-success: var(--feedback-success);
   --color-feedback-success-foreground: var(--feedback-success-foreground);
   --color-feedback-error: var(--feedback-error);

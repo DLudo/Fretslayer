@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
+@import '@fontsource/rosarivo/400.css';
 @import './theme/tokens.css';
 
 @custom-variant dark (&:is(.dark *));
@@ -63,6 +64,8 @@
 @theme inline {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  /* Police de la nouvelle direction artistique (bandeau de partie). */
+  --font-display: 'Rosarivo', ui-serif, Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -120,6 +123,17 @@
   background:
     linear-gradient(var(--game-backdrop-veil), var(--game-backdrop-veil)),
     url('./assets/backdrops/marais.webp') center / cover no-repeat var(--background);
+}
+
+/*
+ * Décor des parties classiques (`forest-backdrop`, nouvelle direction
+ * artistique) : le Slayer, guitare au poing, dans une forêt de racines
+ * noyée de brume, braises au pied. Plein éclat, sans voile : le côté gauche
+ * est déjà assombri dans l'image. Calé en bas, pour garder ses pieds et les
+ * braises sur un écran plus large que le 16:10 de la maquette.
+ */
+.forest-backdrop {
+  background: url('./assets/backdrops/foret.webp') 50% 100% / cover no-repeat var(--background);
 }
 
 /*

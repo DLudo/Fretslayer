@@ -184,7 +184,7 @@ export function LevelHud({
       >
         <div
           data-slot="level-hud-row"
-          className="flex items-center gap-2 text-sm leading-none sm:gap-3 short:contents"
+          className="flex items-center gap-2 font-display text-sm leading-none sm:gap-3 short:contents"
         >
           {leading}
           <span data-slot="level-title" className="truncate font-medium short:shrink-0">
