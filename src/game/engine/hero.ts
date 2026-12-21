@@ -4,7 +4,7 @@ import { isSharp } from '@/game/music/notes'
 import { pitchClassAt, type Tuning } from '@/game/music/tuning'
 import type { Random } from './challenge'
 import { basePoints } from './scoring'
-import type { Challenge, FretPosition, Perks } from './types'
+import type { Challenge, FretPosition, GameState, Perks } from './types'
 
 /**
  * Facteur du héros sur les points d'une bonne réponse (voir `HERO_RULES`),
@@ -40,6 +40,22 @@ export function heroFactor(
     default:
       return 1
   }
+}
+
+/**
+ * Eater of Sanity : instant, sur l'horloge du moteur, où la note en attente
+ * cesse de rapporter (`HERO_RULES.eaterOfSanity.zeroAboveMs` après son
+ * apparition, échéance comprise) ; le manche la nimbe de violet jusque-là.
+ * `null` sans ce héros, hors partie ou pendant une révélation. Une suspension
+ * décale l'apparition de la note, et l'échéance avec elle.
+ */
+export function sanityDeadlineAt(
+  state: Pick<GameState, 'perks' | 'phase' | 'locked' | 'challenge' | 'challengeShownAt'>,
+): number | null {
+  const { perks, phase, locked, challenge, challengeShownAt } = state
+  if (perks.hero !== 'eater-of-sanity') return null
+  if (phase !== 'playing' || locked || !challenge || challengeShownAt === null) return null
+  return challengeShownAt + HERO_RULES.eaterOfSanity.zeroAboveMs
 }
 
 const isAmong = (positions: readonly FretPosition[], at: FretPosition) =>

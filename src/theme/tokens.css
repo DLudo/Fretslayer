@@ -164,6 +164,18 @@
   --heat-weak: var(--feedback-error);
   --heat-mid: var(--assist);
   --heat-strong: var(--feedback-success);
+
+  /* — Accueil — (nouvelle direction artistique) encre blanche, onglets estompés,
+     reflets en biais du bouton de la campagne et des onglets, filets de la
+     barre, voile noir à gauche du décor, ombre portée du logo */
+  --home-ink: oklch(1 0 0);
+  --home-ink-muted: oklch(1 0 0 / 72%);
+  --home-sheen: oklch(1 0 0 / 21%);
+  --home-sheen-strong: oklch(1 0 0 / 32%);
+  --home-tab-sheen: oklch(1 0 0 / 13%);
+  --home-rule: oklch(1 0 0 / 25%);
+  --home-veil: oklch(0 0 0 / 45%);
+  --home-logo-shadow: oklch(0 0 0 / 49%);
 }
 
 /*
@@ -295,6 +307,9 @@
   --color-heat-weak: var(--heat-weak);
   --color-heat-mid: var(--heat-mid);
   --color-heat-strong: var(--heat-strong);
+  --color-home-ink: var(--home-ink);
+  --color-home-ink-muted: var(--home-ink-muted);
+  --color-home-rule: var(--home-rule);
   --color-fretboard-shadow: var(--fretboard-shadow);
   --color-string-highlight: var(--string-highlight);
   --color-nut-highlight: var(--nut-highlight);

@@ -42,6 +42,11 @@ export interface FretboardMarker {
   countdownTone?: 'bonus' | 'guardian'
   /** Note au cœur (partie à vies) : un petit cœur gravite autour du point. */
   heart?: boolean
+  /**
+   * Lueur violette jusqu'à cet instant, sur l'horloge `performance.now()`, puis
+   * éteinte (Eater of Sanity : tant que la note rapporte).
+   */
+  violetGlowUntil?: number
   /** Butin : ce consommable gravite autour du point ; trouvée, la note l'applique. */
   loot?: ConsumableId
   /**
@@ -308,6 +313,7 @@ export function Fretboard({
                 countdownEndsAt={marker.countdownEndsAt}
                 countdownSpent={marker.countdownSpent}
                 countdownTone={marker.countdownTone}
+                violetGlowUntil={marker.violetGlowUntil}
                 heart={marker.heart}
                 loot={marker.loot}
                 reduceMotion={reduceMotion}
