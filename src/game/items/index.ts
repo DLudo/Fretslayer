@@ -19,4 +19,4 @@ export {
   type PurchaseOutcome,
 } from './inventory'
 export { endScore, finalScore, revivedByBoughtPick, type FinalScore } from './penalty'
-export { perksFor, revealMsFor } from './perks'
+export { lootBonusFor, perksFor, revealMsFor } from './perks'

@@ -52,6 +52,8 @@ export interface BossLoadout {
    * du butin), et ce qu'apporteraient partoche et cordes neuves (voir `planBossLoot`).
    */
   loot?: BossLootStock & { pool: readonly ConsumableId[] }
+  /** DI Box : part de consommables en plus à croiser en butin (0 sans elle). */
+  lootBonus?: number
 }
 
 /** Règles d'une partition, chance des notes bonus multipliée par la bière (bornée à 1). */
@@ -133,7 +135,13 @@ export function useBossGame(options: BossGameOptions = {}) {
   })
 
   const start = useCallback(
-    ({ perks = NO_BOSS_PERKS, positions, bonusChance = 1, loot }: BossLoadout = {}) => {
+    ({
+      perks = NO_BOSS_PERKS,
+      positions,
+      bonusChance = 1,
+      loot,
+      lootBonus = 0,
+    }: BossLoadout = {}) => {
       const t = now()
       const rules = withBonusChance(bossRules, bonusChance)
       const armed: BossPerks = {
@@ -143,7 +151,12 @@ export function useBossGame(options: BossGameOptions = {}) {
         loot: loot ? { partition: loot.partition, revealMs: loot.revealMs } : NO_BOSS_LOOT,
       }
       // Butin : réparti au départ sur les notes du boss (voir `planBossLoot`).
-      const drops = planBossLoot(rules, bossLootCandidates(armed, loot?.pool ?? []), random)
+      const drops = planBossLoot(
+        rules,
+        bossLootCandidates(armed, loot?.pool ?? []),
+        random,
+        lootBonus,
+      )
       // Médiator neuf : la vie qu'il rendra allonge la partition d'autant, qu'il
       // soit activé ou qu'il puisse tomber en butin.
       const extraLife =

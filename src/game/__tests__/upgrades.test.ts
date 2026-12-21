@@ -4,7 +4,7 @@ import { creditWallet, readWallet, resetWallet } from '@/game/coins'
 import { ITEM_RULES } from '@/game/config'
 import { createOctaveChallenge, tunerCanRetry } from '@/game/engine/challenge'
 import { NO_PERKS } from '@/game/engine/types'
-import { buyItem, hasUpgrade, perksFor, revealMsFor } from '@/game/items'
+import { buyItem, hasUpgrade, itemInfo, lootBonusFor, perksFor, revealMsFor } from '@/game/items'
 import { FULL_NECK_LEVEL, getLevel, levelIndexOf } from '@/game/levels/levels'
 import { midiAt, STANDARD_TUNING } from '@/game/music/tuning'
 import { PLAYER_PROFILES, simulateClassicGame } from '@/game/sim/simulate'
@@ -75,6 +75,22 @@ describe('améliorations permanentes', () => {
     fund(1)
     expect(buyItem('passion')).toBe('bought')
     expect(perksFor(readWallet().inventory).extraLives).toBe(1)
+  })
+
+  it('la DI Box fait tomber 20 % de butin en plus, pour 200 000 pièces, une fois pour toutes', () => {
+    expect(lootBonusFor(readWallet().inventory)).toBe(0)
+    expect(perksFor(readWallet().inventory).lootBonus).toBe(0)
+    fund(199_999)
+    expect(buyItem('dibox')).toBe('insufficient')
+    fund(200_001)
+    expect(buyItem('dibox')).toBe('bought')
+    expect(buyItem('dibox')).toBe('owned')
+    const { balance, inventory } = readWallet()
+    expect(balance).toBe(200_000)
+    expect(lootBonusFor(inventory)).toBe(0.2)
+    expect(perksFor(inventory).lootBonus).toBe(0.2)
+    expect(itemInfo('dibox').name).toBe('DI Box')
+    expect(itemInfo('dibox').effect).toContain('20 %')
   })
 })
 

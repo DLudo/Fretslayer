@@ -31,17 +31,20 @@ export function bossLootCandidates(
  * notes. Jamais sur la première, ni sur celle qui abattrait le boss au terme
  * d'un combat sans faute : chaque joueur croise donc tout le butin. Chacun est
  * tiré parmi `candidates`, sans remise : remporté, aucun ne rend un autre
- * inutile. Sans candidat, pas de butin (et pas de tirage).
+ * inutile. Sans candidat, pas de butin (et pas de tirage). `bonus` : part de
+ * consommables en plus (la DI Box), comme en partie classique.
  */
 export function planBossLoot(
   rules: { bossLife: number; intervalMs: number },
   candidates: readonly ConsumableId[],
   random: Random,
+  bonus = 0,
 ): BossLootDrop[] {
   if (candidates.length === 0) return []
   const slots = planLoot(
     { durationMs: rules.bossLife * rules.intervalMs, targetCount: rules.bossLife - 1 },
     random,
+    bonus,
   )
   const left = [...candidates]
   const drops: BossLootDrop[] = []

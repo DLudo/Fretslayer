@@ -496,7 +496,7 @@ export const MODIFIER_RULES = {
 export const LOOT_RULES = {
   /** Consommables croisés sur une partie de deux minutes (bornes comprises). */
   perTwoMinutes: { min: 2, max: 4 },
-  /** Consommables apparus au plus sur une même partie (trouvés ou non). */
+  /** Consommables apparus au plus sur une même partie (trouvés ou non) ; la DI Box relève ce plafond d'autant. */
   maxPerGame: 4,
 } as const
 
@@ -547,6 +547,12 @@ export const ITEM_RULES = {
   tuner: { price: 300_000, chance: 0.3 },
   /** Passion, permanente : `lives` vie de plus dans les parties à vies (gardiens). */
   passion: { price: 200_000, lives: 1 },
+  /**
+   * DI Box (boîte de direct), permanente : `lootBonus` de consommables en plus
+   * à croiser en butin (voir `LOOT_RULES`), en partie classique comme contre le
+   * boss. Elle joue sur leur nombre, pas sur ce qui tombe.
+   */
+  dibox: { price: 200_000, lootBonus: 0.2 },
   /**
    * Médiator neuf, à usage unique : une seconde chance. Activé, il attend la
    * première partie classique perdue (temps écoulé, ou dernière vie d'un

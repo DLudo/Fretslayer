@@ -1,6 +1,7 @@
 import amp100 from '@/assets/inventory/objets/amp100.webp'
 import amp50 from '@/assets/inventory/objets/amp50.webp'
 import beer from '@/assets/inventory/objets/beer.webp'
+import dibox from '@/assets/inventory/objets/dibox.webp'
 import echo from '@/assets/inventory/objets/echo.webp'
 import humbucker from '@/assets/inventory/objets/humbucker.webp'
 import lamps from '@/assets/inventory/objets/lamps.webp'
@@ -28,4 +29,5 @@ export const ITEM_ART: Record<ItemId, string> = {
   humbucker,
   tuner,
   passion,
+  dibox,
 }

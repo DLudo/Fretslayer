@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import {
   AudioWaveform,
   Beer,
+  Cable,
   FileMusic,
   Flame,
   Guitar,
@@ -50,6 +51,8 @@ export function ActiveItems({
   const tuner = !boss && hasUpgrade(inventory, 'tuner')
   // Le boss se combat sur une barre de vie : la Passion n'y ajoute rien.
   const passion = !boss && hasUpgrade(inventory, 'passion')
+  // La DI Box, elle, attire le butin contre le boss aussi.
+  const dibox = hasUpgrade(inventory, 'dibox')
   // Le héros choisi joue les parties classiques ; le boss se combat sans lui.
   const { selected } = useHeroes()
   const hero = boss || selected === 'none' ? null : heroInfo(selected)
@@ -63,6 +66,7 @@ export function ActiveItems({
     !amp &&
     !tuner &&
     !passion &&
+    !dibox &&
     !hero
   )
     return null
@@ -131,6 +135,12 @@ export function ActiveItems({
         <li className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium text-foreground">
           <Heart aria-hidden className="size-3.5 fill-feedback-error text-feedback-error" />
           Passion : une vie de plus aux gardiens
+        </li>
+      )}
+      {dibox && (
+        <li className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium text-foreground">
+          <Cable aria-hidden className="size-3.5" />
+          DI Box : +{Math.round(ITEM_RULES.dibox.lootBonus * 100)} % de consommables en butin
         </li>
       )}
     </ul>
