@@ -118,7 +118,12 @@ export function HomeScreen({
               className="relative size-full drop-shadow-[0_15px_63.7px_var(--home-logo-shadow)] compact:drop-shadow-[0_10px_43px_var(--home-logo-shadow)]"
             />
           </h1>
-          <p id={tierId} className="mt-2.5 text-sm leading-7 compact:mt-[9px]">
+          {/* Sous 360 px de haut, le palier s'efface : le bouton remonte et ne
+              chevauche plus la barre du bas. */}
+          <p
+            id={tierId}
+            className="mt-2.5 text-sm leading-7 compact:mt-[9px] [@media(height<360px)]:hidden"
+          >
             {tierLabel(campaign)}
           </p>
           <button
