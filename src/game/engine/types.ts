@@ -260,6 +260,8 @@ export interface Perks {
   extraLives: number
   /** Héros choisi dans l'inventaire (voir `HERO_RULES`) ; `none` sans héros. */
   hero: HeroId
+  /** Niveau du héros au départ de la partie : il règle la force de son pouvoir (`heroRulesAt`). */
+  heroLevel: number
   /**
    * Cases visées par le héros : plus fréquentes (Nightmares Bearer), ou seules
    * tirées (Mentor of Satan) ; vide sinon.
@@ -300,6 +302,7 @@ export const NO_PERKS: Perks = {
   tuner: false,
   extraLives: 0,
   hero: 'none',
+  heroLevel: 1,
   heroFocus: [],
   ringMs: null,
   loot: NO_LOOT,

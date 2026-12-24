@@ -338,6 +338,27 @@
   opacity: 1;
 }
 
+/*
+ * Carte d'un nouveau niveau (`HeroLevelUpModal`) : l'habillage de la carte du
+ * héros dans la maquette de l'inventaire, un fond sombre où monte du bas la
+ * lueur violette des boss. Le portrait s'y fond par le bas.
+ */
+.hero-level-card {
+  background:
+    radial-gradient(
+      ellipse 95% 70% at 50% 100%,
+      color-mix(in oklab, var(--boss-violet-glow) 60%, transparent),
+      transparent
+    ),
+    var(--card);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--boss-violet) 55%, transparent),
+    0 0 40px -8px var(--boss-violet-glow);
+}
+.hero-level-portrait {
+  mask-image: linear-gradient(black 45%, transparent 78%);
+}
+
 /* Bouton d'achat : un reflet blanc en biais, plus vif au survol et à la confirmation. */
 .inventory-button {
   background-image: linear-gradient(

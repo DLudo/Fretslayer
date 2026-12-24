@@ -14,7 +14,7 @@ import {
 
 import { useWallet } from '@/game/coins'
 import { COMBO_RULES, ITEM_RULES } from '@/game/config'
-import { heroInfo, useHeroes } from '@/game/heroes'
+import { useHeroes } from '@/game/heroes'
 import { hasUpgrade, isArmed, revealMsFor } from '@/game/items'
 import { cn } from '@/lib/utils'
 
@@ -51,8 +51,9 @@ export function ActiveItems({
   // Le boss se combat sur une barre de vie : la Passion n'y ajoute rien.
   const passion = !boss && hasUpgrade(inventory, 'passion')
   // Le héros choisi joue les parties classiques ; le boss se combat sans lui.
-  const { selected } = useHeroes()
-  const hero = boss || selected === 'none' ? null : heroInfo(selected)
+  const { selected, heroes } = useHeroes()
+  const hero =
+    boss || selected === 'none' ? undefined : heroes.find((owned) => owned.id === selected)
   if (
     !lamps &&
     !partition &&
@@ -75,7 +76,7 @@ export function ActiveItems({
       {hero && (
         <li className="inline-flex items-center gap-1 rounded-full bg-boss-violet px-2 py-0.5 font-medium text-background">
           <Skull aria-hidden className="size-3.5" />
-          {hero.name} : {hero.power.toLowerCase()}
+          {hero.name}, niveau {hero.progress.level} : {hero.power.toLowerCase()}
         </li>
       )}
       {lamps && (

@@ -13,8 +13,10 @@ import {
 import { RevealLayer } from '@/effects'
 import { ARCADE_LEVEL_INDEX } from '@/game/arcade'
 import { ComboAura, useAuraTuning } from '@/effects/ambient'
+import { HeroLevelUpModal, preloadHeroArt, useLevelUp } from '@/components/heroes'
 import { gameCoinKey, useCoinReward, useWallet } from '@/game/coins'
 import { HERO_RULES, SCALE_RULES, TRIAD_RULES } from '@/game/config'
+import { useHeroXpReward } from '@/game/heroes'
 import type { LevelConfig } from '@/game/levels/levels'
 import { guardianBeaten, rememberWin, useProgress } from '@/game/progress'
 import { hintOpacityAt, rememberHint, useHints } from '@/game/initiation'
@@ -26,6 +28,7 @@ import { useGame } from '@/game/engine/useGame'
 import {
   classicCoinGains,
   classicWinStars,
+  classicXpGains,
   startClassicGame,
   useSpendPickOnRevive,
   type GuardianLoot,
@@ -252,6 +255,9 @@ export function GameScreen({
     ended && paid ? gameKey : null,
     classicCoinGains(state, { scoreBoost, guardianLoot, offWorld: inArcade }),
   )
+  // XP : le même score nourrit le héros qui a joué ; un niveau passé se salue d'une carte.
+  const xp = useHeroXpReward(ended && paid ? gameKey : null, classicXpGains(state, { scoreBoost }))
+  const levelUp = useLevelUp(xp)
   // Avant la partie, le panneau de départ dit si le butin du gardien est déjà remporté.
   const progress = useProgress()
   const looted = guardianBeaten(progress, level, gameIndex)
@@ -276,6 +282,7 @@ export function GameScreen({
     })
     setScoreBoost(run.scoreBoost)
     setGuardianLoot(run.guardianLoot)
+    preloadHeroArt(run.perks.hero)
     game.start(run.perks)
   }
   // Cordes neuves : déclenchées au premier danger (voir `revealStrings`), elles
@@ -301,7 +308,8 @@ export function GameScreen({
   useSpendPickOnRevive(state.revived, gameKey)
 
   // Suite proposée sur l'écran de victoire : retour à la sélection, à l'étape de la prochaine partie.
-  const nextAction = next && { label: 'Suivant', onClick: next.go }
+  // Un nouveau niveau du héros se montre d'abord, si le joueur presse le pas.
+  const nextAction = next && { label: 'Suivant', onClick: levelUp.guard(next.go) }
 
   // Progression dans le monde : une partie gagnée retient ses étoiles (la meilleure note reste).
   // L'arcade, hors du monde, n'en retient aucune.
@@ -311,7 +319,7 @@ export function GameScreen({
   }, [winStars, level.id, gameIndex, state.endedAt])
 
   // Rejouer : la même partie, ou, en arcade, une nouvelle, recalée sur la moyenne.
-  const replay = arcade?.onReplay ?? startGame
+  const replay = levelUp.guard(arcade?.onReplay ?? startGame)
 
   // Custom practice : la séance se lance dès l'écran monté (une fois, même en
   // double montage de développement), le geste du joueur encore tout frais.
@@ -336,6 +344,7 @@ export function GameScreen({
     if (blocked) return
     if (suspended) return resumeGame()
     if (!overlayVisible) return
+    if (levelUp.shown) return levelUp.close()
     if (state.phase === 'ready') startGame()
     else if (state.phase === 'lost') replay()
     else if (state.phase === 'won') {
@@ -724,16 +733,19 @@ export function GameScreen({
           state={state}
           visible={overlayVisible}
           coins={coins}
+          xp={xp}
+          onXpFilled={levelUp.reveal}
           looted={looted}
           scoreBoost={scoreBoost}
           title={panelTitle}
           rules={arcade?.rules}
           next={nextAction}
           onStart={state.phase === 'ready' ? startGame : replay}
-          onHome={onHome}
+          onHome={onHome && levelUp.guard(onHome)}
           onSettings={arcade?.onSettings}
         />
         <PauseOverlay open={suspended} onResume={resumeGame} />
+        <HeroLevelUpModal levelUp={levelUp.shown} onClose={levelUp.close} />
       </main>
     </div>
   )

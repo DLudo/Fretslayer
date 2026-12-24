@@ -3,12 +3,12 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import {
   ASSIST_RULES,
   GAME_FEEL,
-  HERO_RULES,
   ITEM_RULES,
   MODIFIER_RULES,
   SCALE_RULES,
   TRIAD_RULES,
 } from '@/game/config'
+import { heroRulesAt } from '@/game/heroes/levels'
 import type { LevelConfig } from '@/game/levels/levels'
 import type { PitchClass } from '@/game/music/notes'
 import {
@@ -338,7 +338,7 @@ export function useGame(options: UseGameOptions = {}): GameController {
               : null
           if (loot) next = { ...next, loot }
           // Flesh Sacrificer : la note peut ouvrir une grappe, ses suivantes visibles d'avance.
-          const rules = HERO_RULES.fleshSacrificer
+          const rules = heroRulesAt(currentPerks.heroLevel).fleshSacrificer
           if (
             currentPerks.hero === 'flesh-sacrificer' &&
             !assist &&
@@ -356,7 +356,7 @@ export function useGame(options: UseGameOptions = {}): GameController {
             !assist &&
             !next.heart &&
             !next.loot &&
-            random() < HERO_RULES.auraCrusher.chance
+            random() < heroRulesAt(currentPerks.heroLevel).auraCrusher.chance
           ) {
             const drawn = drawLevel({ level, startedAt, pausedMs, pausedAt, correctCount }, now())
             const pair = createPair(next, levelPositions(drawn, tuning), tuning, random)

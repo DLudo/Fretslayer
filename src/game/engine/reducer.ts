@@ -6,6 +6,7 @@ import {
   SCALE_RULES,
   TRIAD_RULES,
 } from '@/game/config'
+import { heroRulesAt } from '@/game/heroes/levels'
 import { getLevel, type LevelConfig } from '@/game/levels/levels'
 import type { PitchClass } from '@/game/music/notes'
 import { shouldOfferAssist } from './assist'
@@ -783,9 +784,9 @@ function guessScaleNote(
 
 /** Supplément d'un parcours sans faute : Nail Butcher et Eater of Sanity le font monter. */
 function scaleBonusFactor(state: GameState): number {
-  const { scoreFactor } = state.perks
-  if (state.perks.hero === 'nail-butcher') return HERO_RULES.nailButcher.scoreFactor * scoreFactor
-  if (state.perks.hero === 'eater-of-sanity')
-    return HERO_RULES.eaterOfSanity.scoreFactor * scoreFactor
+  const { hero, heroLevel, scoreFactor } = state.perks
+  const rules = heroRulesAt(heroLevel)
+  if (hero === 'nail-butcher') return rules.nailButcher.scoreFactor * scoreFactor
+  if (hero === 'eater-of-sanity') return rules.eaterOfSanity.scoreFactor * scoreFactor
   return scoreFactor
 }

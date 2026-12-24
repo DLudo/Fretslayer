@@ -1,4 +1,5 @@
 import { HERO_RULES } from '@/game/config'
+import { heroRulesAt } from '@/game/heroes/levels'
 import { allowsPosition, type LevelConfig } from '@/game/levels/levels'
 import { isSharp } from '@/game/music/notes'
 import { pitchClassAt, type Tuning } from '@/game/music/tuning'
@@ -7,36 +8,33 @@ import { basePoints } from './scoring'
 import type { Challenge, FretPosition, GameState, Perks } from './types'
 
 /**
- * Facteur du héros sur les points d'une bonne réponse (voir `HERO_RULES`),
- * appliqué par-dessus les autres multiplicateurs ; 1 sans effet.
+ * Facteur du héros sur les points d'une bonne réponse (voir `HERO_RULES`), à
+ * son niveau, appliqué par-dessus les autres multiplicateurs ; 1 sans effet.
  */
 export function heroFactor(
-  perks: Pick<Perks, 'hero' | 'heroFocus'>,
+  perks: Pick<Perks, 'hero' | 'heroLevel' | 'heroFocus'>,
   challenge: Challenge,
   reactionMs: number,
   kind: { assisted: boolean },
 ): number {
   const ordinary = !challenge.triad && !challenge.scale && !kind.assisted
+  const rules = heroRulesAt(perks.heroLevel)
   switch (perks.hero) {
     case 'aura-crusher':
       // Note double réussie : son prix fixe, quel que soit le temps de réaction.
-      return challenge.pair ? HERO_RULES.auraCrusher.pairPoints / basePoints(reactionMs) : 1
+      return challenge.pair ? rules.auraCrusher.pairPoints / basePoints(reactionMs) : 1
     case 'nail-butcher':
-      return challenge.triad || challenge.scale ? HERO_RULES.nailButcher.scoreFactor : 1
+      return challenge.triad || challenge.scale ? rules.nailButcher.scoreFactor : 1
     case 'hope-smasher':
-      return challenge.hint && !kind.assisted ? HERO_RULES.hopeSmasher.scoreFactor : 1
+      return challenge.hint && !kind.assisted ? rules.hopeSmasher.scoreFactor : 1
     case 'eater-of-sanity':
-      return reactionMs > HERO_RULES.eaterOfSanity.zeroAboveMs
-        ? 0
-        : HERO_RULES.eaterOfSanity.scoreFactor
+      return reactionMs > rules.eaterOfSanity.zeroAboveMs ? 0 : rules.eaterOfSanity.scoreFactor
     case 'nightmares-bearer':
-      return ordinary && isNightmareNote(perks, challenge)
-        ? HERO_RULES.nightmaresBearer.scoreFactor
-        : 1
+      return ordinary && isNightmareNote(perks, challenge) ? rules.nightmaresBearer.scoreFactor : 1
     case 'malignant-monstrosity':
-      return ordinary ? HERO_RULES.malignantMonstrosity.scoreFactor : 1
+      return ordinary ? rules.malignantMonstrosity.scoreFactor : 1
     case 'mentor-of-satan':
-      return ordinary ? HERO_RULES.mentorOfSatan.scoreFactor : 1
+      return ordinary ? rules.mentorOfSatan.scoreFactor : 1
     default:
       return 1
   }

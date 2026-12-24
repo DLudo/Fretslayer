@@ -1,6 +1,8 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { Check, Lock, Skull, UserRound } from 'lucide-react'
+import { Check, Lock, UserRound } from 'lucide-react'
 
+import { formatScore } from '@/components/game/hud'
+import { HeroEmblem } from '@/components/heroes/HeroEmblem'
 import {
   chooseHero,
   heroOrigin,
@@ -30,8 +32,10 @@ const STEPS: Partial<Record<string, -1 | 1>> = {
  * Choix du héros, onglet de l'inventaire : une carte par boss, plus « Aucun
  * héros », habillées comme celles des objets. Comme dans Mega Man, chaque boss
  * vaincu rejoint le joueur avec son pouvoir ; les autres restent verrouillés,
- * leur palier (ou leur challenge) rappelé. Le héros choisi, dont la carte reste
- * allumée, joue toutes les parties classiques, jusqu'à ce qu'on en change.
+ * leur palier (ou leur challenge) rappelé. Un héros rallié montre son niveau,
+ * la jauge d'XP qui mène au suivant, et son effet à ce niveau. Le héros choisi,
+ * dont la carte reste allumée, joue toutes les parties classiques, jusqu'à ce
+ * qu'on en change.
  */
 export function HeroPicker({ className }: { className?: string }): ReactNode {
   const { selected, heroes } = useHeroes()
@@ -76,7 +80,10 @@ export function HeroPicker({ className }: { className?: string }): ReactNode {
     >
       {heroes.map((hero) => {
         const checked = hero.id === selected
-        const Icon = hero.tier === 0 ? UserRound : hero.unlocked ? Skull : Lock
+        const Icon = hero.tier === 0 ? UserRound : Lock
+        // Rallié, un vrai héros a son visage et son niveau.
+        const rallied = hero.unlocked && hero.tier > 0
+        const { level, left, share, max } = hero.progress
         return (
           <button
             key={hero.id}
@@ -101,31 +108,53 @@ export function HeroPicker({ className }: { className?: string }): ReactNode {
               className="inventory-card-sheen pointer-events-none absolute inset-0"
             />
             <MetalFrame className="relative">
-              <span
-                className={cn(
-                  'grid size-full place-items-center',
-                  hero.unlocked && hero.tier > 0
-                    ? 'bg-[radial-gradient(circle,var(--boss-violet-glow),var(--boss-violet-ink)_72%)] text-boss-violet-faint'
-                    : 'bg-muted text-muted-foreground',
-                )}
-              >
-                <Icon aria-hidden className="size-7 sm:size-9" />
-              </span>
+              {rallied ? (
+                <HeroEmblem hero={hero.id} iconClassName="sm:size-9" />
+              ) : (
+                <span className="grid size-full place-items-center bg-muted text-muted-foreground">
+                  <Icon aria-hidden className="size-7 sm:size-9" />
+                </span>
+              )}
             </MetalFrame>
 
             <span className="relative flex min-w-0 flex-1 flex-col gap-[11px]">
               <span className="flex flex-col gap-1">
-                <span className="text-base leading-5">{hero.name}</span>
+                <span className="flex flex-wrap items-baseline justify-between gap-x-4 text-base leading-5">
+                  {hero.name}
+                  {rallied && (
+                    <span data-slot="hero-level" className="text-boss-violet-soft">
+                      Niveau {level}
+                    </span>
+                  )}
+                </span>
                 <span className="text-sm leading-5 text-muted-foreground">
                   {hero.unlocked ? hero.effect : `${heroUnlockHint(hero)}.`}
                 </span>
               </span>
-              <span aria-hidden className="h-px bg-muted" />
+              {/* Le filet de la carte devient la jauge d'XP d'un héros rallié. */}
+              {rallied ? (
+                <span aria-hidden className="h-[3px] bg-muted">
+                  <span
+                    data-slot="hero-xp-bar"
+                    className="block h-full origin-left bg-boss-violet"
+                    style={{ transform: `scaleX(${share})` }}
+                  />
+                </span>
+              ) : (
+                <span aria-hidden className="h-px bg-muted" />
+              )}
               <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm leading-5">
-                <span className="flex flex-wrap items-center gap-x-[31px] gap-y-1">
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-[31px] gap-y-1">
                   <span>{hero.power}</span>
                   {hero.tier > 0 && (
                     <span className="text-muted-foreground">{heroOrigin(hero)}</span>
+                  )}
+                  {rallied && (
+                    <span data-slot="hero-xp-left" className="text-muted-foreground tabular-nums">
+                      {max
+                        ? 'Niveau maximal'
+                        : `${formatScore(left)} XP avant le niveau ${level + 1}`}
+                    </span>
                   )}
                 </span>
                 <span

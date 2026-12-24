@@ -27,7 +27,7 @@ const SHELVES = [
   {
     value: 'heroes',
     title: 'Héros',
-    note: 'Chaque boss vaincu rejoint ta cause avec son pouvoir. Ton héros joue toutes tes parties classiques ; le boss, lui, se combat seul.',
+    note: 'Chaque boss vaincu rejoint ta cause avec son pouvoir. Ton héros joue toutes tes parties classiques ; le boss, lui, se combat seul. Chaque partie, chaque combat lui rapporte de l’XP selon ton score, et chaque niveau gagné, jusqu’au 20, renforce son bonus.',
   },
 ] as const
 
