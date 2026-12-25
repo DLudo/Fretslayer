@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { HERO_LEVEL_RULES, HERO_RULES } from '@/game/config'
+import { HERO_LEVEL_RULES, HERO_RULES, ITEM_RULES } from '@/game/config'
 import { heroFactor } from '@/game/engine/hero'
 import { NO_PERKS, type Challenge, type Perks } from '@/game/engine/types'
 import {
@@ -22,6 +22,8 @@ import {
   type HeroXp,
 } from '@/game/heroes'
 import { recordHeroXp } from '@/game/heroes/xp'
+import { LEVELS } from '@/game/levels/levels'
+import { PLAYER_PROFILES, simulateClassicGame } from '@/game/sim/simulate'
 import { EMPTY_STATS } from '@/game/stats'
 
 import { TEST_LEVEL } from './fixtures'
@@ -41,15 +43,15 @@ describe('XP des héros : du score au niveau', () => {
     expect(xpForScore(Number.NaN)).toBe(0)
   })
 
-  it('chaque niveau coûte un peu plus que le précédent, du premier au vingtième', () => {
+  it('la progression est linéaire : chaque niveau coûte le même prix, du premier au vingtième', () => {
     expect(maxLevel).toBe(20)
     expect(xpToReach(1)).toBe(0)
     expect(xpToReach(2)).toBe(xpPerLevel)
-    expect(xpToReach(3)).toBe(3 * xpPerLevel)
+    expect(xpToReach(3)).toBe(2 * xpPerLevel)
     for (const level of LEVELS_UP) {
-      expect(xpToReach(level) - xpToReach(level - 1)).toBe((level - 1) * xpPerLevel)
+      expect(xpToReach(level) - xpToReach(level - 1)).toBe(xpPerLevel)
     }
-    expect(MAX_HERO_XP).toBe(xpToReach(maxLevel))
+    expect(MAX_HERO_XP).toBe((maxLevel - 1) * xpPerLevel)
   })
 
   it('un niveau se passe pile à son seuil', () => {
@@ -65,7 +67,7 @@ describe('XP des héros : du score au niveau', () => {
       expect(heroProgress(xpToReach(level) - 1)).toMatchObject({ level: level - 1, left: 1 })
       expect(heroProgress(xpToReach(level)).level).toBe(level)
     }
-    expect(heroProgress(xpToReach(2) + xpPerLevel)).toMatchObject({ level: 2, share: 0.5 })
+    expect(heroProgress(xpToReach(2) + xpPerLevel / 2)).toMatchObject({ level: 2, share: 0.5 })
   })
 
   it('le vingtième niveau est le dernier, sa jauge reste pleine', () => {
@@ -76,9 +78,24 @@ describe('XP des héros : du score au niveau', () => {
 
   it('dit les niveaux qu’une partie a fait passer', () => {
     expect(levelReached({ before: 0, after: xpPerLevel - 1 })).toBeNull()
-    expect(levelReached({ before: 900, after: xpPerLevel })).toEqual({ from: 1, to: 2 })
+    expect(levelReached({ before: xpPerLevel - 100, after: xpPerLevel })).toEqual({
+      from: 1,
+      to: 2,
+    })
     expect(levelReached({ before: 0, after: xpToReach(4) })).toEqual({ from: 1, to: 4 })
     expect(levelReached({ before: MAX_HERO_XP, after: MAX_HERO_XP })).toBeNull()
+  })
+
+  it('sur la campagne, un bon joueur met plusieurs parties à passer un niveau', () => {
+    // Une partie sur deux de la campagne, chacune à son palier.
+    const earned = LEVELS.flatMap((_, i) =>
+      i % 2 === 0 ? [xpForScore(simulateClassicGame(PLAYER_PROFILES.good, i + 1, i).score)] : [],
+    )
+    const perGame = earned.reduce((sum, xp) => sum + xp, 0) / earned.length
+    expect(xpPerLevel / perGame).toBeGreaterThan(5)
+    expect(xpPerLevel / perGame).toBeLessThan(8)
+    // Les lampes, qui multiplient le score, ne donnent pas un niveau par partie.
+    expect(perGame * ITEM_RULES.lamps.scoreMultiplier).toBeLessThan(xpPerLevel)
   })
 })
 

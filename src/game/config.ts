@@ -687,13 +687,16 @@ export const HERO_RULES = {
 /**
  * Expérience des héros : à la fin de chaque partie ou combat, gagné ou perdu,
  * le héros choisi gagne un point d'XP tous les `pointsPerXp` points du score
- * affiché. Chacun a sa réserve d'XP, donc son niveau. Passer du niveau n au
- * suivant coûte n × `xpPerLevel` XP (1 000, puis 2 000…) : 190 000 XP en tout
- * jusqu'à `maxLevel`, soit une centaine de parties d'un bon joueur, moins avec
- * les lampes. L'XP s'arrête au dernier niveau.
+ * affiché. Chacun a sa réserve d'XP, donc son niveau. La progression est
+ * linéaire : chaque niveau coûte le même prix, `xpPerLevel` XP, soit 475 000 XP
+ * en tout jusqu'à `maxLevel`, où l'XP s'arrête. Sur la campagne, un bon joueur
+ * gagne environ 4 000 XP par partie : six parties pour un niveau, un peu plus
+ * d'une centaine pour les passer tous. Avec les lampes, une partie lui vaut en
+ * moyenne un peu moins d'un niveau. Un test le vérifie à chaque changement de
+ * réglage.
  */
 export const HERO_LEVEL_RULES = {
   maxLevel: 20,
   pointsPerXp: 10,
-  xpPerLevel: 1000,
+  xpPerLevel: 25_000,
 } as const

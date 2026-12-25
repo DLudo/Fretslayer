@@ -51,10 +51,9 @@ export function xpForScore(score: number): number {
   return Math.floor(Math.max(0, score) / HERO_LEVEL_RULES.pointsPerXp)
 }
 
-/** XP cumulée qu'il faut pour atteindre un niveau (0 pour le premier). */
+/** XP cumulée qu'il faut pour atteindre un niveau (0 pour le premier) : tous coûtent autant. */
 export function xpToReach(level: number): number {
-  const target = clampHeroLevel(level)
-  return (HERO_LEVEL_RULES.xpPerLevel * target * (target - 1)) / 2
+  return HERO_LEVEL_RULES.xpPerLevel * (clampHeroLevel(level) - 1)
 }
 
 /** Réserve pleine : le dernier niveau est atteint, l'XP s'arrête là. */
