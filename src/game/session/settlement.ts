@@ -52,14 +52,30 @@ export function classicCoinGains(
 }
 
 /**
- * XP d'une partie classique, victoire ou non : son score de fin, celui-là même
- * que l'écran de fin affiche, au héros qui l'a jouée.
+ * Score dont se tire l'XP du héros : celui de fin, pénalité du médiator neuf
+ * acheté déduite, mais sans les lampes, qu'elles viennent de la réserve
+ * (`scoreBoost`) ou du butin (`lampPoints`). Elles ne paient que des pièces.
+ */
+function xpScore(
+  state: Pick<GameState, 'score' | 'lampPoints' | 'revived'>,
+  outcomes: Parameters<typeof endScore>[1],
+  scoreBoost: number,
+): Pick<XpGains, 'score' | 'withoutLamps'> {
+  const { score, lampPoints, revived } = state
+  const { total } = endScore({ score: score - lampPoints, revived }, outcomes)
+  const lit = total !== endScore(state, outcomes, scoreBoost).total
+  return { score: total, ...(lit ? { withoutLamps: true as const } : {}) }
+}
+
+/**
+ * XP d'une partie classique, victoire ou non : son score de fin, sans les
+ * lampes (voir `xpScore`), au héros qui l'a jouée.
  */
 export function classicXpGains(
   state: GameState,
   { scoreBoost }: Pick<ClassicTerms, 'scoreBoost'>,
 ): XpGains {
-  return { hero: state.perks.hero, score: endScore(state, state.results, scoreBoost).total }
+  return { hero: state.perks.hero, ...xpScore(state, state.results, scoreBoost) }
 }
 
 /**
@@ -101,12 +117,12 @@ export function bossCoinGains(
   }
 }
 
-/** XP d'un combat, gagné ou perdu : son score de fin, au héros choisi à son départ. */
+/** XP d'un combat, gagné ou perdu : son score de fin, sans les lampes, au héros choisi à son départ. */
 export function bossXpGains(
   state: BossState,
   { scoreBoost, hero }: Pick<BossTerms, 'scoreBoost'> & { hero: HeroId },
 ): XpGains {
-  return { hero, score: endScore(state, state.hits, scoreBoost).total }
+  return { hero, ...xpScore(state, state.hits, scoreBoost) }
 }
 
 /** Étoiles d'un combat gagné ; `null` sans victoire. */

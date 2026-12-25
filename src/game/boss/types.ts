@@ -131,6 +131,8 @@ export interface BossState {
   /** Vie du boss : réussites qu'il peut encore encaisser ; à zéro, il est vaincu. */
   bossLife: number
   score: number
+  /** Part du score due aux lampes tombées en butin (voir `lampPointsOf`). */
+  lampPoints: number
   /** Réussites d'affilée : à partir de `BOSS_RULES.combo.triggerCount`, le combo multiplie les points. */
   combo: number
   bestCombo: number

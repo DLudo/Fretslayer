@@ -344,6 +344,8 @@ export interface GameState {
   echoHeld: boolean
   /** Score de la partie. */
   score: number
+  /** Part du score due aux lampes tombées en butin (voir `lampPointsOf`). */
+  lampPoints: number
   /** Bonnes réponses rapides consécutives hors combo (le combo se déclenche à `COMBO_RULES.triggerCount`). */
   fastStreak: number
   /** Combo en cours, ou `null`. */

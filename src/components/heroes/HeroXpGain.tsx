@@ -29,8 +29,8 @@ export interface HeroXpGainProps {
 }
 
 /**
- * XP du héros, à la fin d'une partie : le calcul (« 18 240 points ÷ 10 »), le
- * gain, et la jauge de son niveau qui se remplit de l'ancienne réserve à la
+ * XP du héros, à la fin d'une partie : le calcul (« 18 240 points ÷ 10 », et
+ * « sans lampes » si elles gonflaient le score), le gain, et la jauge de son niveau qui se remplit de l'ancienne réserve à la
  * nouvelle, quitte à passer un niveau ou plusieurs. En mouvement réduit, tout
  * est posé d'emblée. L'XP est versée ailleurs (`useHeroXpReward`), avant
  * l'animation : la passer ne coûte rien.
@@ -42,7 +42,10 @@ export function HeroXpGain({
   className,
 }: HeroXpGainProps): ReactNode {
   const reduceMotion = useReducedMotion() ?? false
-  const { hero, score, earned, before, after } = receipt
+  const { hero, score, withoutLamps, earned, before, after } = receipt
+  const points = `${formatScore(score)} points${withoutLamps ? ' sans les lampes' : ''}`
+  // Le même, abrégé pour tenir sur une ligne à côté du reste.
+  const shortPoints = `${formatScore(score)} ${withoutLamps ? 'pts sans lampes' : 'points'}`
   const { name } = heroInfo(hero)
   const xp = useMotionValue(reduceMotion ? after : before)
   // Un seul nombre s'anime, l'XP cumulée : niveau, jauge et reste s'en déduisent.
@@ -77,7 +80,7 @@ export function HeroXpGain({
   const spent = heroProgress(before).max
   const summary = spent
     ? `${name}, niveau ${reached.level}, le dernier : il ne gagne plus d’XP.`
-    : `${name} gagne ${formatScore(earned)} XP : ${formatScore(score)} points divisés par ${HERO_LEVEL_RULES.pointsPerXp}. Niveau ${reached.level}` +
+    : `${name} gagne ${formatScore(earned)} XP : ${points} divisés par ${HERO_LEVEL_RULES.pointsPerXp}. Niveau ${reached.level}` +
       (reached.max ? ', le dernier.' : `, encore ${formatScore(reached.left)} XP avant le suivant.`)
 
   return (
@@ -122,9 +125,7 @@ export function HeroXpGain({
         </span>
         <p className="flex flex-wrap justify-between gap-x-2 text-xs leading-tight text-muted-foreground tabular-nums">
           <span data-slot="hero-xp-formula">
-            {spent
-              ? 'Réserve d’XP pleine'
-              : `${formatScore(score)} points ÷ ${HERO_LEVEL_RULES.pointsPerXp}`}
+            {spent ? 'Réserve d’XP pleine' : `${shortPoints} ÷ ${HERO_LEVEL_RULES.pointsPerXp}`}
           </span>
           <span>
             {max ? (

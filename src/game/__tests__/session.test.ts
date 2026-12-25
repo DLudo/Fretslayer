@@ -485,16 +485,29 @@ describe('séance de jeu : solde d’une partie classique', () => {
     expect(classicCoinGains(looted, noBoost).score).toBe(WON.score)
   })
 
-  it('l’XP du héros se compte sur le score converti en pièces, victoire ou non', () => {
-    const scoreBoost = ITEM_RULES.lamps.scoreMultiplier
+  it('l’XP du héros se compte sur le score de fin, victoire ou non', () => {
     const played = wonGame({ hero: 'nail-butcher' })
     for (const state of [played, { ...played, phase: 'lost' as const, revived: true }]) {
-      expect(classicXpGains(state, { scoreBoost })).toEqual({
+      expect(classicXpGains(state, noBoost)).toEqual({
         hero: 'nail-butcher',
-        score: classicCoinGains(state, { ...noBoost, scoreBoost }).score,
+        score: classicCoinGains(state, noBoost).score,
       })
     }
     expect(classicXpGains(WON, noBoost).hero).toBe('none')
+  })
+
+  it('les lampes ne changent rien à l’XP, achetées ou tombées en butin', () => {
+    const boost = ITEM_RULES.lamps.scoreMultiplier
+    const plain = wonGame({ hero: 'nail-butcher' })
+    // Butin : les lampes agissent dans le moteur (`scoreFactor`), le score les compte.
+    const looted = wonGame({ hero: 'nail-butcher', scoreFactor: boost })
+    expect(looted.score).toBe(plain.score * boost)
+    for (const revived of [false, true]) {
+      const { score } = classicXpGains({ ...plain, revived }, noBoost)
+      const expected = { hero: 'nail-butcher', score, withoutLamps: true }
+      expect(classicXpGains({ ...plain, revived }, { scoreBoost: boost })).toEqual(expected)
+      expect(classicXpGains({ ...looted, revived }, noBoost)).toEqual(expected)
+    }
   })
 
   it('un gardien paie sa prime à sa première victoire, plus rien ensuite', () => {
@@ -567,14 +580,22 @@ describe('séance de jeu : solde d’un combat', () => {
     expect(bossRecordScore(looted)).toBe(10_000)
   })
 
-  it('le héros choisi gagne l’XP du combat, perdu compris', () => {
-    const scoreBoost = ITEM_RULES.lamps.scoreMultiplier
+  it('le héros choisi gagne l’XP du combat, perdu compris, sans les lampes', () => {
+    const boost = ITEM_RULES.lamps.scoreMultiplier
+    const hero = 'aura-crusher'
     const lost = fight({ phase: 'lost', life: 0, revived: true, hits: [hitWith()] })
     for (const state of [fight(), lost]) {
-      expect(bossXpGains(state, { scoreBoost, hero: 'aura-crusher' })).toEqual({
-        hero: 'aura-crusher',
-        score: bossCoinGains(state, { ...bossTerms, scoreBoost }).score,
-      })
+      const { score } = bossCoinGains(state, bossTerms)
+      expect(bossXpGains(state, { scoreBoost: 1, hero })).toEqual({ hero, score })
+      const lit = { hero, score, withoutLamps: true }
+      expect(bossXpGains(state, { scoreBoost: boost, hero })).toEqual(lit)
+      // Tombées en butin, elles sont déjà dans le score du combat.
+      const looted = {
+        ...state,
+        score: state.score * boost,
+        lampPoints: state.score * (boost - 1),
+      }
+      expect(bossXpGains(looted, { scoreBoost: 1, hero })).toEqual(lit)
     }
   })
 

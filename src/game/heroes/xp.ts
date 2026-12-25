@@ -4,11 +4,13 @@ import { createStoredState, useStoredState } from '@/lib/stored-state'
 import { isHeroId, type HeroId } from './catalog'
 import { heroProgress, MAX_HERO_XP, xpForScore } from './levels'
 
-/** Ce que rapporte une partie : le score affiché à sa fin, au héros qui la joue. */
+/** Ce que rapporte une partie : son score de fin, sans les lampes, au héros qui la joue. */
 export interface XpGains {
   /** `none` : sans héros, personne ne gagne d'XP. */
   hero: HeroId
   score: number
+  /** Les lampes gonflaient le score affiché : `score` est celui d'avant elles, et le calcul le dit. */
+  withoutLamps?: true
 }
 
 /** XP versée pour une partie : de quoi en montrer le calcul sans la reverser. */
@@ -16,8 +18,9 @@ export interface XpReceipt {
   /** Identifiant de la partie (voir `gameCoinKey`). */
   key: string
   hero: HeroId
-  /** Score de fin, et l'XP qu'il vaut (voir `xpForScore`). */
+  /** Score de fin sans les lampes, et l'XP qu'il vaut (voir `xpForScore`). */
   score: number
+  withoutLamps?: true
   earned: number
   /** XP cumulée du héros avant et après, plafonnée au dernier niveau. */
   before: number
@@ -74,12 +77,24 @@ export const readHeroLevel = (hero: HeroId): number =>
   heroProgress(heroXpOf(store.read(), hero)).level
 
 /** Verse au héros l'XP d'une partie, dans sa seule réserve. */
-export function recordHeroXp(state: HeroXp, key: string, { hero, score }: XpGains): HeroXp {
+export function recordHeroXp(
+  state: HeroXp,
+  key: string,
+  { hero, score, withoutLamps }: XpGains,
+): HeroXp {
   if (hero === 'none' || state.receipts.some((receipt) => receipt.key === key)) return state
   const earned = xpForScore(score)
   const before = heroXpOf(state, hero)
   const after = Math.min(MAX_HERO_XP, before + earned)
-  const receipt: XpReceipt = { key, hero, score, earned, before, after }
+  const receipt: XpReceipt = {
+    key,
+    hero,
+    score,
+    ...(withoutLamps ? { withoutLamps } : {}),
+    earned,
+    before,
+    after,
+  }
   return {
     xp: { ...state.xp, [hero]: after },
     receipts: [...state.receipts, receipt].slice(-RECEIPTS_KEPT),
@@ -112,11 +127,14 @@ export function useHeroXp(): HeroXp {
  * `key` identifie la partie : `null` tant qu'elle n'est pas finie, ou si elle
  * ne rapporte rien (Custom practice). `null` aussi sans héros.
  */
-export function useHeroXpReward(key: string | null, { hero, score }: XpGains): XpReceipt | null {
+export function useHeroXpReward(
+  key: string | null,
+  { hero, score, withoutLamps }: XpGains,
+): XpReceipt | null {
   const { receipts } = useHeroXp()
   useEffect(() => {
-    if (key !== null) creditHeroXp(key, { hero, score })
-  }, [key, hero, score])
+    if (key !== null) creditHeroXp(key, { hero, score, withoutLamps })
+  }, [key, hero, score, withoutLamps])
   return key === null ? null : (receipts.find((receipt) => receipt.key === key) ?? null)
 }
 

@@ -194,6 +194,8 @@ describe('butin du boss : remporté', () => {
     expect(s.perks.scoreFactor).toBe(ITEM_RULES.lamps.scoreMultiplier)
     s = hit(s, 1)
     expect(s.lastHit?.points).toBe(BOSS_RULES.points.perfect * ITEM_RULES.lamps.scoreMultiplier)
+    // Leur part du score est tenue à part : l'XP du héros se compte sans elle.
+    expect(s.score - s.lampPoints).toBe(2 * BOSS_RULES.points.perfect)
   })
 
   it('médiator neuf : il relève le joueur au K.O.', () => {

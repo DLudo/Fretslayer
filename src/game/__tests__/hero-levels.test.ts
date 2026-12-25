@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { HERO_LEVEL_RULES, HERO_RULES, ITEM_RULES } from '@/game/config'
+import { HERO_LEVEL_RULES, HERO_RULES } from '@/game/config'
 import { heroFactor } from '@/game/engine/hero'
 import { NO_PERKS, type Challenge, type Perks } from '@/game/engine/types'
 import {
@@ -94,8 +94,6 @@ describe('XP des héros : du score au niveau', () => {
     const perGame = earned.reduce((sum, xp) => sum + xp, 0) / earned.length
     expect(xpPerLevel / perGame).toBeGreaterThan(5)
     expect(xpPerLevel / perGame).toBeLessThan(8)
-    // Les lampes, qui multiplient le score, ne donnent pas un niveau par partie.
-    expect(perGame * ITEM_RULES.lamps.scoreMultiplier).toBeLessThan(xpPerLevel)
   })
 })
 
@@ -123,6 +121,13 @@ describe('XP des héros : une réserve chacun', () => {
     const once = recordHeroXp(EMPTY, 'a', { hero: 'nail-butcher', score: 12_000 })
     expect(recordHeroXp(once, 'a', { hero: 'nail-butcher', score: 12_000 })).toBe(once)
     expect(recordHeroXp(once, 'a', { hero: 'aura-crusher', score: 12_000 })).toBe(once)
+  })
+
+  it('le reçu retient que les lampes sont écartées du calcul, et se relit', () => {
+    creditHeroXp('a', { hero: 'nail-butcher', score: 12_000, withoutLamps: true })
+    const lit = creditHeroXp('b', { hero: 'nail-butcher', score: 5_000 })
+    expect(lit.receipts.map((receipt) => receipt.withoutLamps)).toEqual([true, undefined])
+    expect(heroXpOf(lit, 'nail-butcher')).toBe(1700)
   })
 
   it('sans héros, personne ne gagne d’XP', () => {
