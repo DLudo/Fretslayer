@@ -60,6 +60,7 @@ export function classicLoadout({
   gameIndex,
   progress,
   hero,
+  heroLevel = 1,
   random = Math.random,
 }: LoadoutInput & {
   level: LevelConfig
@@ -68,6 +69,8 @@ export function classicLoadout({
   progress: Progress
   /** Héros choisi dans l'inventaire (`selectedHero`). */
   hero: HeroId
+  /** Niveau de ce héros, figé au départ (`readHeroLevel`). */
+  heroLevel?: number
   /** `false` : aucun consommable, ni de la réserve ni en butin (Custom practice). */
   consumables?: boolean
 }): ClassicLoadout {
@@ -100,7 +103,7 @@ export function classicLoadout({
     guardianLoot,
     perks: {
       ...upgrades,
-      ...heroPerksFor(hero, level, stats, random),
+      ...heroPerksFor(hero, level, stats, random, heroLevel),
       // Médiator neuf (il veille sans se consumer), cordes neuves, bière, écho.
       ...CLASSIC_ITEMS.armed(inventory, used),
       // Répit : le combo dure plus longtemps, en plus des amplis.
@@ -126,6 +129,11 @@ export interface BossFightLoadout {
   loadout: BossLoadout
   /** Facteur des lampes sur le score affiché et ses pièces (1 sans elles). */
   scoreBoost: number
+  /**
+   * Héros choisi au départ du combat : il n'y joue pas de son pouvoir, mais il
+   * en gagne l'XP (voir `bossXpGains`).
+   */
+  hero: HeroId
 }
 
 /** Prépare un combat contre le boss : consommables dépensés, butin possible et sa part en plus (DI Box). */
@@ -134,10 +142,13 @@ export function bossLoadout({
   used,
   stats,
   level,
+  hero = 'none',
   random = Math.random,
 }: LoadoutInput & {
   /** Terrain du boss : ses cordes et ses cases. */
   level: LevelConfig
+  /** Héros choisi dans l'inventaire (`selectedHero`). */
+  hero?: HeroId
 }): BossFightLoadout {
   // Partoche : les cases les plus fragiles du joueur, sur tout le manche du boss.
   const board = boardPositions([level])
@@ -149,6 +160,7 @@ export function bossLoadout({
   const { bonusChance, ...armed } = BOSS_ITEMS.armed(inventory, used)
   return {
     scoreBoost: scoreBoostOf(used),
+    hero,
     loadout: {
       perks: { ...NO_BOSS_PERKS, ...armed },
       positions,

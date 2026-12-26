@@ -9,11 +9,13 @@ import {
   formatSeconds,
 } from '@/components/game/hud'
 import { CoinBalance, CoinConversion } from '@/components/game/coins'
+import { HeroXpGain } from '@/components/heroes'
 import { ActiveItems } from '@/components/inventory/ActiveItems'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import type { CoinReceipt } from '@/game/coins'
 import { NOTATION } from '@/game/config'
+import type { XpReceipt } from '@/game/heroes'
 import { endScore } from '@/game/items/penalty'
 import { levelRules, type LevelRule } from '@/components/game/level-rules'
 import { rateGame } from '@/game/engine/rating'
@@ -33,6 +35,10 @@ export interface LevelOverlayProps {
   visible: boolean
   /** Pièces créditées pour la partie finie (conversion du score, prime d'étoiles). */
   coins?: CoinReceipt | null
+  /** XP versée au héros de la partie finie ; `null` sans héros. */
+  xp?: XpReceipt | null
+  /** La jauge d'XP a fini de se remplir. */
+  onXpFilled?: () => void
   /** Gardien déjà vaincu : le panneau de départ dit que son butin est remporté. */
   looted?: boolean
   /** Lampes en surchauffe : le score affiché de la partie est multiplié (1 : aucun effet). */
@@ -68,6 +74,8 @@ export function LevelOverlay({
   state,
   visible,
   coins = null,
+  xp = null,
+  onXpFilled,
   looted = false,
   scoreBoost = 1,
   title,
@@ -117,6 +125,8 @@ export function LevelOverlay({
                   state={state}
                   title={title ?? state.level.title}
                   coins={coins}
+                  xp={xp}
+                  onXpFilled={onXpFilled}
                   scoreBoost={scoreBoost}
                   next={next}
                   onStart={onStart}
@@ -127,6 +137,8 @@ export function LevelOverlay({
                 <LostPanel
                   state={state}
                   coins={coins}
+                  xp={xp}
+                  onXpFilled={onXpFilled}
                   scoreBoost={scoreBoost}
                   onStart={onStart}
                   onHome={onHome}
@@ -156,6 +168,8 @@ interface PanelProps {
 
 interface EndPanelProps extends PanelProps {
   coins: CoinReceipt | null
+  xp: XpReceipt | null
+  onXpFilled?: () => void
   scoreBoost: number
   onHome?: () => void
   onSettings?: () => void
@@ -254,6 +268,8 @@ function WonPanel({
   state,
   title,
   coins,
+  xp,
+  onXpFilled,
   scoreBoost,
   next,
   onStart,
@@ -317,6 +333,14 @@ function WonPanel({
           className="mt-3 mb-4 compact:mt-2 compact:mb-3"
         />
       )}
+      {xp && (
+        <HeroXpGain
+          receipt={xp}
+          delay={COINS_AFTER_STARS}
+          onFilled={onXpFilled}
+          className="mb-4 compact:mb-3"
+        />
+      )}
       <dl data-slot="level-overlay-stats" className="grid grid-cols-4 divide-x rounded-lg border">
         {/* Tronqué : avec le minuteur du HUD (arrondi au-dessus), le total fait la durée du niveau. */}
         <Stat label="Temps" value={formatClock(elapsed, 'floor', resolution)} />
@@ -329,7 +353,16 @@ function WonPanel({
   )
 }
 
-function LostPanel({ state, coins, scoreBoost, onStart, onHome, onSettings }: EndPanelProps) {
+function LostPanel({
+  state,
+  coins,
+  xp,
+  onXpFilled,
+  scoreBoost,
+  onStart,
+  onHome,
+  onSettings,
+}: EndPanelProps) {
   const { level, correctCount, lastResult } = state
   // Note restée sans réponse à la fin du temps : on la nomme, pour que l'essai serve.
   // Une note du parcours de gamme manquée par son anneau n'est pas celle du temps écoulé.
@@ -363,6 +396,14 @@ function LostPanel({ state, coins, scoreBoost, onStart, onHome, onSettings }: En
         <CoinConversion
           receipt={coins}
           delay={COINS_AFTER_PANEL}
+          className={cn('mt-3', missed && !xp && 'mb-3')}
+        />
+      )}
+      {xp && (
+        <HeroXpGain
+          receipt={xp}
+          delay={COINS_AFTER_PANEL}
+          onFilled={onXpFilled}
           className={cn('mt-3', missed && 'mb-3')}
         />
       )}

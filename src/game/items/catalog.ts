@@ -27,7 +27,7 @@ export const CONSUMABLES: readonly ItemInfo<ConsumableId>[] = [
     id: 'lamps',
     kind: 'consumable',
     name: 'Lampes en surchauffe',
-    effect: `Un pari : score ×${ITEM_RULES.lamps.scoreMultiplier} sur une partie ou un combat contre le boss, et les pièces avec. Un joueur moyen récupère à peu près sa mise, un bon joueur la dépasse.`,
+    effect: `Un pari : score ×${ITEM_RULES.lamps.scoreMultiplier} sur une partie ou un combat contre le boss, et les pièces avec, mais pas l’XP du héros. Un joueur moyen récupère à peu près sa mise, un bon joueur la dépasse.`,
     price: ITEM_RULES.lamps.price,
   },
   {

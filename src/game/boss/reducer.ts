@@ -1,4 +1,5 @@
 import { BOSS_RULES } from '@/game/config'
+import { lampPointsOf } from '@/game/items/effects'
 import type { PitchClass } from '@/game/music/notes'
 import { bossMultiplier } from './combo'
 import { bossInDanger } from './danger'
@@ -45,6 +46,7 @@ export function createBossState(rules: BossRules = BOSS_RULES): BossState {
     life: rules.life.start,
     bossLife: rules.bossLife,
     score: 0,
+    lampPoints: 0,
     combo: 0,
     bestCombo: 0,
     startedAt: null,
@@ -299,6 +301,7 @@ function endHold(
         holds,
         life,
         score: state.score + points,
+        lampPoints: state.lampPoints + lampPointsOf(points, state.perks.scoreFactor),
         ...echo,
       },
       at,
@@ -437,6 +440,7 @@ function resolve(state: BossState, judged: BossJudged, rules: BossRules): BossSt
         life,
         bossLife,
         score: state.score + points,
+        lampPoints: state.lampPoints + lampPointsOf(points, state.perks.scoreFactor),
         ...echo,
         bestCombo: Math.max(state.bestCombo, echo.combo),
         lastHit: { ...hit, index },

@@ -17,6 +17,7 @@ import {
 import { challengeTraits, GradeBadge, gradeStyle } from '@/components/challenges'
 import { CoinBalance, CoinConversion } from '@/components/game/coins'
 import { formatLife } from '@/components/game/hud'
+import { HeroXpGain } from '@/components/heroes'
 import { ActiveItems } from '@/components/inventory/ActiveItems'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
@@ -25,6 +26,7 @@ import { endScore } from '@/game/items/penalty'
 import { BOSS_RULES } from '@/game/config'
 import { rateBossFight, type BossJudgement, type BossState, type ChartRules } from '@/game/boss'
 import { MUSIC_STYLES, type Challenge } from '@/game/challenges'
+import type { XpReceipt } from '@/game/heroes'
 import { cn } from '@/lib/utils'
 
 export interface BossOverlayProps {
@@ -33,6 +35,10 @@ export interface BossOverlayProps {
   visible: boolean
   /** Pièces créditées pour le combat fini (conversion du score, prime d'étoiles sur une victoire). */
   coins?: CoinReceipt | null
+  /** XP versée au héros choisi au départ du combat ; `null` sans héros. */
+  xp?: XpReceipt | null
+  /** La jauge d'XP a fini de se remplir. */
+  onXpFilled?: () => void
   /** Boss déjà vaincu : le panneau de départ dit que son butin est remporté. */
   looted?: boolean
   /** Appareil tactile : le combat se joue au piano, et les règles le disent. */
@@ -64,6 +70,8 @@ export function BossOverlay({
   state,
   visible,
   coins = null,
+  xp = null,
+  onXpFilled,
   looted = false,
   touch = false,
   onStart,
@@ -111,6 +119,8 @@ export function BossOverlay({
               <EndPanel
                 state={state}
                 coins={coins}
+                xp={xp}
+                onXpFilled={onXpFilled}
                 scoreBoost={scoreBoost}
                 bossLife={rules.bossLife}
                 challenge={challenge}
@@ -248,6 +258,8 @@ function bonusTally(state: BossState): string {
 function EndPanel({
   state,
   coins,
+  xp,
+  onXpFilled,
   scoreBoost,
   bossLife,
   challenge,
@@ -258,6 +270,8 @@ function EndPanel({
 }: {
   state: BossState
   coins: CoinReceipt | null
+  xp: XpReceipt | null
+  onXpFilled?: () => void
   scoreBoost: number
   bossLife: number
   challenge?: Challenge
@@ -329,6 +343,14 @@ function EndPanel({
           // Sur une victoire, la conversion attend que les étoiles se posent.
           delay={won ? 1 : 0.45}
           className="mt-3 mb-4 compact:mt-2 compact:mb-3"
+        />
+      )}
+      {xp && (
+        <HeroXpGain
+          receipt={xp}
+          delay={won ? 1 : 0.45}
+          onFilled={onXpFilled}
+          className="mb-4 compact:mb-3"
         />
       )}
       <dl data-slot="boss-overlay-stats" className="grid grid-cols-3 divide-x rounded-lg border">

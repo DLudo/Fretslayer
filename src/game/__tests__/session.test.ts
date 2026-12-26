@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { BOSS_RULES, GUARDIAN_RULES, HERO_RULES, ITEM_RULES } from '@/game/config'
+import { BOSS_RULES, GUARDIAN_RULES, HERO_LEVEL_RULES, HERO_RULES, ITEM_RULES } from '@/game/config'
 import {
   createBossState,
   NO_BOSS_PERKS,
@@ -26,7 +26,14 @@ import {
 import { rateGame } from '@/game/engine/rating'
 import { gameReducer } from '@/game/engine/reducer'
 import { NO_LOOT, NO_PERKS, type Challenge, type GameState, type Perks } from '@/game/engine/types'
-import { chooseHero, heroInfo, resetHero } from '@/game/heroes'
+import {
+  chooseHero,
+  creditHeroXp,
+  heroInfo,
+  resetHero,
+  resetHeroXp,
+  xpToReach,
+} from '@/game/heroes'
 import { CONSUMABLES, isArmed, ownedCount, type ConsumableId } from '@/game/items'
 import {
   coinShareOf,
@@ -52,9 +59,11 @@ import {
   bossLooted,
   bossRecordScore,
   bossWinStars,
+  bossXpGains,
   classicCoinGains,
   classicLoadout,
   classicWinStars,
+  classicXpGains,
   heroTierOf,
   recordBossVictory,
   START_CONSUMABLES,
@@ -355,6 +364,7 @@ describe('séance de jeu : départ', () => {
     resetProgress()
     resetStats()
     resetHero()
+    resetHeroXp()
     resetChallengeRecords()
   })
 
@@ -408,6 +418,22 @@ describe('séance de jeu : départ', () => {
     })
     expect(run.perks.hero).toBe('malignant-monstrosity')
     expect(run.guardianLoot).toBe('claimed')
+  })
+
+  it('une partie emporte le niveau de son héros ; un combat retient qui l’a choisi', () => {
+    rememberBossWin(heroInfo('nail-butcher').tier, 1)
+    const start = () =>
+      startClassicGame({ inventory: EMPTY_INVENTORY, level: TEST_LEVEL, gameIndex: 0 })
+    const startFight = () => startBossFight({ inventory: EMPTY_INVENTORY, level: TEST_LEVEL })
+    expect(startFight().hero).toBe('none')
+    expect(chooseHero(readProgress(), 'nail-butcher')).toBe(true)
+    expect(start().perks.heroLevel).toBe(1)
+    creditHeroXp('partie', {
+      hero: 'nail-butcher',
+      score: xpToReach(4) * HERO_LEVEL_RULES.pointsPerXp,
+    })
+    expect(start().perks).toMatchObject({ hero: 'nail-butcher', heroLevel: 4 })
+    expect(startFight().hero).toBe('nail-butcher')
   })
 
   it('un combat dépense les mêmes consommables, le médiator neuf reste à veiller', () => {
@@ -467,6 +493,31 @@ describe('séance de jeu : solde d’une partie classique', () => {
     // Tombé en butin, il ne coûte rien.
     const looted = { ...revived, results: [{ ...WON.results[0], loot: 'pick' as const }] }
     expect(classicCoinGains(looted, noBoost).score).toBe(WON.score)
+  })
+
+  it('l’XP du héros se compte sur le score de fin, victoire ou non', () => {
+    const played = wonGame({ hero: 'nail-butcher' })
+    for (const state of [played, { ...played, phase: 'lost' as const, revived: true }]) {
+      expect(classicXpGains(state, noBoost)).toEqual({
+        hero: 'nail-butcher',
+        score: classicCoinGains(state, noBoost).score,
+      })
+    }
+    expect(classicXpGains(WON, noBoost).hero).toBe('none')
+  })
+
+  it('les lampes ne changent rien à l’XP, achetées ou tombées en butin', () => {
+    const boost = ITEM_RULES.lamps.scoreMultiplier
+    const plain = wonGame({ hero: 'nail-butcher' })
+    // Butin : les lampes agissent dans le moteur (`scoreFactor`), le score les compte.
+    const looted = wonGame({ hero: 'nail-butcher', scoreFactor: boost })
+    expect(looted.score).toBe(plain.score * boost)
+    for (const revived of [false, true]) {
+      const { score } = classicXpGains({ ...plain, revived }, noBoost)
+      const expected = { hero: 'nail-butcher', score, withoutLamps: true }
+      expect(classicXpGains({ ...plain, revived }, { scoreBoost: boost })).toEqual(expected)
+      expect(classicXpGains({ ...looted, revived }, noBoost)).toEqual(expected)
+    }
   })
 
   it('un gardien paie sa prime à sa première victoire, plus rien ensuite', () => {
@@ -537,6 +588,25 @@ describe('séance de jeu : solde d’un combat', () => {
     // Tombé en butin, le médiator ne coûte rien.
     const looted = fight({ revived: true, hits: [hitWith('pick')] })
     expect(bossRecordScore(looted)).toBe(10_000)
+  })
+
+  it('le héros choisi gagne l’XP du combat, perdu compris, sans les lampes', () => {
+    const boost = ITEM_RULES.lamps.scoreMultiplier
+    const hero = 'aura-crusher'
+    const lost = fight({ phase: 'lost', life: 0, revived: true, hits: [hitWith()] })
+    for (const state of [fight(), lost]) {
+      const { score } = bossCoinGains(state, bossTerms)
+      expect(bossXpGains(state, { scoreBoost: 1, hero })).toEqual({ hero, score })
+      const lit = { hero, score, withoutLamps: true }
+      expect(bossXpGains(state, { scoreBoost: boost, hero })).toEqual(lit)
+      // Tombées en butin, elles sont déjà dans le score du combat.
+      const looted = {
+        ...state,
+        score: state.score * boost,
+        lampPoints: state.score * (boost - 1),
+      }
+      expect(bossXpGains(looted, { scoreBoost: 1, hero })).toEqual(lit)
+    }
   })
 
   it('un challenge verse toutes ses pièces, le boss d’un monde sa part', () => {
