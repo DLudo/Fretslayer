@@ -3,7 +3,7 @@ import { COMBO_RULES, ITEM_RULES } from '@/game/config'
 /** Consommables : à usage unique, activés pour une partie. */
 export type ConsumableId = 'lamps' | 'partition' | 'pick' | 'strings' | 'beer' | 'echo'
 /** Améliorations permanentes : achetées une fois, elles restent. */
-export type UpgradeId = 'amp50' | 'amp100' | 'humbucker' | 'tuner' | 'passion'
+export type UpgradeId = 'amp50' | 'amp100' | 'humbucker' | 'tuner' | 'passion' | 'dibox'
 export type ItemId = ConsumableId | UpgradeId
 
 export interface ItemInfo<Id extends ItemId = ItemId> {
@@ -104,6 +104,13 @@ export const UPGRADES: readonly ItemInfo<UpgradeId>[] = [
     name: 'Passion',
     effect: `Un cœur de plus : dans les parties à vies (gardiens), tu disposes de ${ITEM_RULES.passion.lives === 1 ? 'une vie supplémentaire' : `${ITEM_RULES.passion.lives} vies supplémentaires`}.`,
     price: ITEM_RULES.passion.price,
+  },
+  {
+    id: 'dibox',
+    kind: 'upgrade',
+    name: 'DI Box',
+    effect: `La boîte de direct capte mieux le butin : en cours de partie comme contre le boss, tu as ${percent(ITEM_RULES.dibox.lootBonus)} de chances en plus de tomber sur un consommable.`,
+    price: ITEM_RULES.dibox.price,
   },
 ]
 

@@ -258,6 +258,8 @@ export interface Perks {
   tuner: boolean
   /** Passion : vies de plus dans une partie à vies (`ITEM_RULES.passion`). */
   extraLives: number
+  /** DI Box : part de consommables en plus à croiser en butin (`ITEM_RULES.dibox`) ; 0 sans elle. */
+  lootBonus: number
   /** Héros choisi dans l'inventaire (voir `HERO_RULES`) ; `none` sans héros. */
   hero: HeroId
   /**
@@ -299,6 +301,7 @@ export const NO_PERKS: Perks = {
   echo: false,
   tuner: false,
   extraLives: 0,
+  lootBonus: 0,
   hero: 'none',
   heroFocus: [],
   ringMs: null,

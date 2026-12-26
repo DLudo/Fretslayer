@@ -184,7 +184,7 @@ export function useGame(options: UseGameOptions = {}): GameController {
 
   const start = useCallback(
     (perks: Perks = NO_PERKS) => {
-      lootPlan.current = planLoot(level, random)
+      lootPlan.current = planLoot(level, random, perks.lootBonus)
       if (startCountdownMs() > 0) dispatch({ type: 'prepare', now: now(), perks })
       else
         dispatch({
@@ -334,6 +334,7 @@ export function useGame(options: UseGameOptions = {}): GameController {
                   correctCount,
                   lootCandidates(currentPerks, revived),
                   random,
+                  currentPerks.lootBonus,
                 )
               : null
           if (loot) next = { ...next, loot }

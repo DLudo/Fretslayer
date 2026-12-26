@@ -3,7 +3,7 @@ import type { Inventory } from '@/game/coins'
 import { ITEM_RULES } from '@/game/config'
 import { NO_LOOT, type Perks } from '@/game/engine/types'
 import { heroPerksFor, type HeroId } from '@/game/heroes'
-import { CONSUMABLES, perksFor, type ConsumableId } from '@/game/items'
+import { CONSUMABLES, lootBonusFor, perksFor, type ConsumableId } from '@/game/items'
 import { BOSS_ITEMS, CLASSIC_ITEMS, scoreBoostOf } from '@/game/items/effects'
 import type { LevelConfig } from '@/game/levels/levels'
 import { guardianBeaten, type Progress } from '@/game/progress'
@@ -128,7 +128,7 @@ export interface BossFightLoadout {
   scoreBoost: number
 }
 
-/** Prépare un combat contre le boss : consommables dépensés et butin possible. */
+/** Prépare un combat contre le boss : consommables dépensés, butin possible et sa part en plus (DI Box). */
 export function bossLoadout({
   inventory,
   used,
@@ -160,6 +160,8 @@ export function bossLoadout({
         used,
         partitionPositions(stats, board, ITEM_RULES.partition.notes, random),
       ),
+      // DI Box : ce butin tombe plus souvent.
+      lootBonus: lootBonusFor(inventory),
     },
   }
 }
