@@ -15,6 +15,11 @@ export interface SubScreenProps {
   onBack: () => void
   /** Élément posé à droite du titre (calez-le avec `ml-auto`). */
   trailing?: ReactNode
+  /**
+   * Habillage de l'en-tête : `display` pour un écran passé à la nouvelle
+   * direction artistique (Rosarivo, retour séparé du titre par un filet).
+   */
+  variant?: 'default' | 'display'
   /** Classes de la zone de contenu, qui défile. */
   className?: string
   children: ReactNode
@@ -30,9 +35,12 @@ export function SubScreen({
   eyebrow,
   onBack,
   trailing,
+  variant = 'default',
   className,
   children,
 }: SubScreenProps): ReactNode {
+  const display = variant === 'display'
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onBack()
@@ -43,12 +51,28 @@ export function SubScreen({
 
   return (
     <div data-slot={slot} className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center gap-2 border-b px-2 py-2 sm:px-4">
-        <Button variant="ghost" size="sm" onClick={onBack} autoFocus>
+      <header
+        className={cn(
+          'flex shrink-0 items-center gap-2 border-b px-2 py-2 sm:px-4',
+          display && 'h-[49px] gap-0 py-0 font-display',
+        )}
+      >
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          autoFocus
+          className={cn(
+            display &&
+              'h-5 rounded-none border-r-[0.5px] border-foreground px-2.5 font-normal hover:bg-transparent has-[>svg]:px-2.5 dark:hover:bg-transparent',
+          )}
+        >
           <ArrowLeft aria-hidden />
           Accueil
         </Button>
-        {eyebrow ? (
+        {display ? (
+          <h1 className="px-3 text-sm leading-5 text-foreground/55">{title}</h1>
+        ) : eyebrow ? (
           <div className="flex flex-col">
             <span className="text-[11px] leading-tight text-muted-foreground">{eyebrow}</span>
             <h1 className="text-base leading-tight font-semibold">{title}</h1>
