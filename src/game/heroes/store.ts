@@ -1,6 +1,8 @@
 import { bossBeaten, useProgress, type Progress } from '@/game/progress'
 import { createStoredState, useStoredState } from '@/lib/stored-state'
-import { HEROES, heroInfo, isHeroId, type HeroId, type HeroInfo } from './catalog'
+import { HEROES, heroEffectAt, heroInfo, isHeroId, type HeroId, type HeroInfo } from './catalog'
+import { heroProgress, type HeroProgress } from './levels'
+import { heroXpOf, useHeroXp } from './xp'
 
 const STORAGE_KEY = 'fretable.hero.v1'
 
@@ -70,17 +72,26 @@ export function resetHero() {
   tests.reset()
 }
 
-/** Héros choisi et liste des héros avec leur déblocage, mis à jour à chaque victoire ou choix. */
-export function useHeroes(): {
-  selected: HeroId
-  heroes: readonly (HeroInfo & { unlocked: boolean })[]
-} {
+/** Un héros de l'inventaire : son déblocage, son niveau, et son effet à ce niveau. */
+export type OwnedHero = HeroInfo & { unlocked: boolean; progress: HeroProgress }
+
+/** Héros choisi et liste des héros, mis à jour à chaque victoire, choix ou gain d'XP. */
+export function useHeroes(): { selected: HeroId; heroes: readonly OwnedHero[] } {
   const progress = useProgress()
   const chosen = useStoredState(store)
   const testTiers = useStoredState(tests)
+  const xp = useHeroXp()
   const unlocked = (hero: HeroInfo) => heroUnlocked(progress, hero, testTiers)
   return {
     selected: unlocked(heroInfo(chosen)) ? chosen : 'none',
-    heroes: HEROES.map((hero) => ({ ...hero, unlocked: unlocked(hero) })),
+    heroes: HEROES.map((hero) => {
+      const own = heroProgress(heroXpOf(xp, hero.id))
+      return {
+        ...hero,
+        effect: heroEffectAt(hero.id, own.level),
+        unlocked: unlocked(hero),
+        progress: own,
+      }
+    }),
   }
 }

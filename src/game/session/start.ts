@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import type { Inventory } from '@/game/coins'
-import { selectedHero } from '@/game/heroes'
+import { readHeroLevel, selectedHero } from '@/game/heroes'
 import { consumeArmed, spendArmed } from '@/game/items'
 import type { LevelConfig } from '@/game/levels/levels'
 import { readProgress } from '@/game/progress'
@@ -37,6 +37,8 @@ export function startClassicGame(
 ): ClassicLoadout {
   const used = consumables ? consumeArmed(START_CONSUMABLES) : []
   const progress = readProgress()
+  // Héros choisi dans l'inventaire (s'il est toujours débloqué).
+  const hero = selectedHero(progress)
   return classicLoadout({
     inventory,
     consumables,
@@ -45,8 +47,8 @@ export function startClassicGame(
     level,
     gameIndex,
     progress,
-    // Héros choisi dans l'inventaire (s'il est toujours débloqué).
-    hero: selectedHero(progress),
+    hero,
+    heroLevel: readHeroLevel(hero),
     random,
   })
 }
@@ -54,14 +56,21 @@ export function startClassicGame(
 /**
  * Départ d'un combat contre le boss : les consommables activés quittent la
  * réserve (sauf le médiator neuf), puis le combat se prépare sur le terrain
- * du boss.
+ * du boss. Le héros choisi y assiste sans combattre, pour en gagner l'XP.
  */
 export function startBossFight(
   { inventory, level }: { inventory: Inventory; level: LevelConfig },
   random: () => number = Math.random,
 ): BossFightLoadout {
   const used = consumeArmed(START_CONSUMABLES)
-  return bossLoadout({ inventory, used, stats: readStats(), level, random })
+  return bossLoadout({
+    inventory,
+    used,
+    stats: readStats(),
+    level,
+    hero: selectedHero(readProgress()),
+    random,
+  })
 }
 
 /**

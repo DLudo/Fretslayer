@@ -620,10 +620,14 @@ export const COIN_RULES = {
  * lui, se combat sans héros. Les facteurs de points (`scoreFactor`)
  * s'appliquent par-dessus tout le reste (combo, anneau de triade, partition),
  * et les étoiles se jugent sans eux, comme sans les lampes.
+ *
+ * Ces valeurs sont celles du niveau 1. `perLevel` dit ce qu'y ajoute chaque
+ * niveau suivant du héros (voir `HERO_LEVEL_RULES` et `heroRulesAt`) : le gain
+ * de points de ceux qui en ont un, la fréquence du pouvoir des autres.
  */
 export const HERO_RULES = {
   /** Palier 1 : la triade réussie ouvre n'importe quel mode, et ses notes rapportent plus. */
-  nailButcher: { scoreFactor: 1.3 },
+  nailButcher: { scoreFactor: 1.3, perLevel: { scoreFactor: 0.05 } },
   /**
    * Palier 2 : une note ordinaire peut devenir double (`chance` à chaque
    * note) : sa voisine se tient sur une corde adjacente, à `maxFretStep` cases
@@ -631,7 +635,13 @@ export const HERO_RULES = {
    * ensemble, la seconde touche dans les `windowMs` qui suivent la première.
    * Réussie, la note double vaut `pairPoints` au barème, quel que soit le temps.
    */
-  auraCrusher: { chance: 0.2, maxFretStep: 2, windowMs: 500, pairPoints: 2000 },
+  auraCrusher: {
+    chance: 0.2,
+    maxFretStep: 2,
+    windowMs: 500,
+    pairPoints: 2000,
+    perLevel: { chance: 0.01 },
+  },
   /**
    * Palier 3 : une note ordinaire peut arriver en grappe : `size` notes à la
    * fois, à `maxFretSpan` cases au plus l'une de l'autre, jouées dans l'ordre,
@@ -639,29 +649,59 @@ export const HERO_RULES = {
    * précédente de près : à `maxStringStep` corde au plus (la même ou une
    * voisine) et à `maxFretStep` cases au plus (un ton).
    */
-  fleshSacrificer: { chance: 0.25, size: 3, maxFretSpan: 3, maxStringStep: 1, maxFretStep: 2 },
+  fleshSacrificer: {
+    chance: 0.25,
+    size: 3,
+    maxFretSpan: 3,
+    maxStringStep: 1,
+    maxFretStep: 2,
+    perLevel: { chance: 0.01 },
+  },
   /**
    * Palier 4 : les `notes` cases les plus fragiles (écran Statistiques, cases
    * jamais jouées comprises) ont `chance` d'apparaître révélées, leur nom
    * inscrit sur le manche ; une note ainsi révélée ne rapporte que
-   * `scoreFactor` de ses points.
+   * `scoreFactor` de ses points. Ses niveaux relèvent cette part, pas la
+   * chance : des notes révélées plus souvent feraient baisser le score.
    */
-  hopeSmasher: { notes: 12, chance: 0.5, scoreFactor: 0.25 },
+  hopeSmasher: { notes: 12, chance: 0.5, scoreFactor: 0.25, perLevel: { scoreFactor: 0.03 } },
   /** Palier 5 : tout rapporte plus, sauf les notes trouvées en plus de `zeroAboveMs`, qui ne valent rien. */
-  eaterOfSanity: { scoreFactor: 1.3, zeroAboveMs: 2000 },
+  eaterOfSanity: { scoreFactor: 1.3, zeroAboveMs: 2000, perLevel: { scoreFactor: 0.02 } },
   /**
    * Palier 6 : les `notes` cases les plus fragiles (écran Statistiques, cases
    * jamais jouées comprises) sortent `weight` fois plus souvent que les autres,
    * et rapportent plus.
    */
-  nightmaresBearer: { notes: 12, weight: 2, scoreFactor: 1.3 },
+  nightmaresBearer: { notes: 12, weight: 2, scoreFactor: 1.3, perLevel: { scoreFactor: 0.03 } },
   /** Palier 7 : chaque note ordinaire porte un anneau de `ringMs`, et rapporte plus. */
-  malignantMonstrosity: { ringMs: 3000, scoreFactor: 1.5 },
+  malignantMonstrosity: { ringMs: 3000, scoreFactor: 1.5, perLevel: { scoreFactor: 0.02 } },
   /**
    * Palier 8 : seules les `notes` cases les plus fragiles sortent, chacune sous
    * un anneau de `ringShare` fois le temps de réaction moyen du joueur (écran
    * Statistiques ; à défaut, l'allure visée du niveau), jamais moins de
    * `minRingMs` ; elles rapportent double.
    */
-  mentorOfSatan: { notes: 12, ringShare: 0.9, minRingMs: 600, scoreFactor: 2 },
+  mentorOfSatan: {
+    notes: 12,
+    ringShare: 0.9,
+    minRingMs: 600,
+    scoreFactor: 2,
+    perLevel: { scoreFactor: 0.03 },
+  },
+} as const
+
+/**
+ * Expérience des héros : à la fin de chaque partie ou combat, gagné ou perdu,
+ * le héros choisi gagne un point d'XP tous les `pointsPerXp` points du score
+ * de fin, sans les lampes. Chacun a sa réserve d'XP, donc son niveau. La
+ * progression est linéaire : chaque niveau coûte le même prix, `xpPerLevel` XP,
+ * soit 475 000 XP en tout jusqu'à `maxLevel`, où l'XP s'arrête. Sur la campagne,
+ * un bon joueur gagne environ 4 000 XP par partie : six parties pour un niveau,
+ * un peu plus d'une centaine pour les passer tous. Un test le vérifie à chaque
+ * changement de réglage.
+ */
+export const HERO_LEVEL_RULES = {
+  maxLevel: 20,
+  pointsPerXp: 10,
+  xpPerLevel: 25_000,
 } as const

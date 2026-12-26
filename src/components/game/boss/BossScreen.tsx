@@ -20,12 +20,13 @@ import { Piano, type PianoFeedback } from '@/components/game/piano'
 import { useBoardFit } from '@/components/game/useBoardFit'
 import { useBoardImpact } from '@/components/game/useBoardImpact'
 import { ScorePopLayer, scorePopTone, type ScorePopTone } from '@/components/game/score-pops'
+import { HeroLevelUpModal, preloadHeroArt, useLevelUp } from '@/components/heroes'
 import { RevealLayer } from '@/effects'
 import { ComboAura, useAuraTuning } from '@/effects/ambient'
 import { gameCoinKey, useCoinReward, useWallet } from '@/game/coins'
 import { BOSS_RULES, ITEM_RULES } from '@/game/config'
 import { itemInfo } from '@/game/items'
-import { HEROES } from '@/game/heroes'
+import { HEROES, useHeroXpReward, type HeroId } from '@/game/heroes'
 import { bossBeaten, readProgress, useProgress } from '@/game/progress'
 import {
   challengeLevel,
@@ -51,6 +52,7 @@ import {
   bossLooted,
   bossRecordScore,
   bossWinStars,
+  bossXpGains,
   heroTierOf,
   recordBossVictory,
   startBossFight,
@@ -215,8 +217,11 @@ export function BossScreen({
   // Les lampes multiplient le score affiché et ses pièces, pas les étoiles ;
   // tombées en butin, elles multiplient les points des réussites suivantes.
   const { inventory } = useWallet()
-  const [loadout, setLoadout] = useState({ scoreBoost: 1 })
-  const { scoreBoost } = loadout
+  const [loadout, setLoadout] = useState<{ scoreBoost: number; hero: HeroId }>({
+    scoreBoost: 1,
+    hero: 'none',
+  })
+  const { scoreBoost, hero } = loadout
   const worldTier = (world ?? WORLD).tier
   // Héros que rallie ce boss, vaincu : celui de son palier, ou celui d'un ancien
   // palier pour un challenge qui en porte un.
@@ -232,8 +237,9 @@ export function BossScreen({
   const [bestBefore, setBestBefore] = useState(() =>
     challenge ? (readChallengeRecords()[challenge.id]?.score ?? null) : null,
   )
+  const endedKey = ended && state.startedAt !== null ? gameCoinKey('boss', state.startedAt) : null
   const coins = useCoinReward(
-    ended && state.startedAt !== null ? gameCoinKey('boss', state.startedAt) : null,
+    endedKey,
     bossCoinGains(state, {
       scoreBoost,
       rules: boss.rules,
@@ -242,6 +248,10 @@ export function BossScreen({
       firstWin,
     }),
   )
+  // XP : le même score nourrit le héros choisi au départ, même s'il regarde le
+  // combat sans y jouer de son pouvoir ; un niveau passé se salue d'une carte.
+  const xp = useHeroXpReward(endedKey, bossXpGains(state, { scoreBoost, hero }))
+  const levelUp = useLevelUp(xp)
   // Avant le combat, le panneau de départ dit si le butin est déjà remporté.
   const progress = useProgress()
   const records = useChallengeRecords()
@@ -336,7 +346,8 @@ export function BossScreen({
     // Séance de jeu : les consommables activés quittent la réserve, et le
     // combat se prépare sur le terrain du boss (partoche, bière, butin).
     const prepared = startBossFight({ inventory, level: boss.level })
-    setLoadout({ scoreBoost: prepared.scoreBoost })
+    setLoadout({ scoreBoost: prepared.scoreBoost, hero: prepared.hero })
+    preloadHeroArt(prepared.hero)
     start(prepared.loadout)
   }
   const resumeFight = () => {
@@ -349,8 +360,9 @@ export function BossScreen({
     // La modale du héros débloqué se referme d'abord, puis l'annonce des challenges.
     if (unlockedHero) return closeUnlock()
     if (challengesOpened) return closeChallenges()
+    if (levelUp.shown) return levelUp.close()
     if (suspended) resumeFight()
-    else if (overlayVisible && !playing) startFight()
+    else if (overlayVisible && !playing) levelUp.guard(startFight)()
   }
   const { sharpMode, pressed } = useKeyboardControls({
     onNote: press,
@@ -634,18 +646,25 @@ export function BossScreen({
           state={state}
           visible={overlayVisible}
           coins={coins}
+          xp={xp}
+          onXpFilled={levelUp.reveal}
           looted={looted}
           touch={touch}
           scoreBoost={scoreBoost}
           rules={boss.chartRules}
           challenge={challenge}
           newRecord={newRecord}
-          onStart={startFight}
-          onHome={onHome}
-          onChallenges={challenge ? onChallenges : undefined}
+          onStart={levelUp.guard(startFight)}
+          onHome={onHome && levelUp.guard(onHome)}
+          onChallenges={challenge && onChallenges && levelUp.guard(onChallenges)}
         />
         <PauseOverlay open={suspended} onResume={resumeFight} />
         <HeroUnlockModal hero={unlockedHero} onClose={closeUnlock} />
+        {/* Le niveau du héros choisi se salue après les annonces du boss vaincu. */}
+        <HeroLevelUpModal
+          levelUp={unlockedHero || challengesOpened ? null : levelUp.shown}
+          onClose={levelUp.close}
+        />
         <ChallengesUnlockModal
           open={challengesOpened}
           onClose={closeChallenges}
@@ -653,7 +672,7 @@ export function BossScreen({
             onChallenges &&
             (() => {
               closeChallenges()
-              onChallenges()
+              levelUp.guard(onChallenges)()
             })
           }
         />

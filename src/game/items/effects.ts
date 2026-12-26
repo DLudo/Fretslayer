@@ -88,6 +88,14 @@ export interface ItemKit<K extends ChanceKey> {
 export const scoreBoostOf = (used: readonly ConsumableId[]): number =>
   used.includes('lamps') ? ITEM_RULES.lamps.scoreMultiplier : 1
 
+/**
+ * Part de `points` due aux lampes tombées en butin (`scoreFactor`), 0 sans
+ * elles : les moteurs la tiennent à part (`lampPoints`), car l'XP du héros se
+ * compte sans les lampes.
+ */
+export const lampPointsOf = (points: number, scoreFactor: number): number =>
+  points - Math.round(points / scoreFactor)
+
 /** Bière dépensée : chance d'une triade (partie classique) ou d'une note bonus (boss) multipliée. */
 const chanceOf = (used: readonly ConsumableId[]): number =>
   used.includes('beer') ? ITEM_RULES.beer.triadChanceMultiplier : 1

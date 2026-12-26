@@ -6,6 +6,8 @@ import {
   SCALE_RULES,
   TRIAD_RULES,
 } from '@/game/config'
+import { heroRulesAt } from '@/game/heroes/levels'
+import { lampPointsOf } from '@/game/items/effects'
 import { getLevel, type LevelConfig } from '@/game/levels/levels'
 import type { PitchClass } from '@/game/music/notes'
 import { shouldOfferAssist } from './assist'
@@ -48,6 +50,7 @@ export function createInitialState(
     comboStreak: 0,
     echoHeld: false,
     score: 0,
+    lampPoints: 0,
     fastStreak: 0,
     combo: null,
     assist: null,
@@ -340,6 +343,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           comboStreak: echo.comboStreak,
           echoHeld: echo.echoHeld,
           score: state.score + result.points,
+          lampPoints: state.lampPoints + lampPointsOf(result.points, state.perks.scoreFactor),
           // La partie gagnée, combo et coup de pouce s'éteignent avec elle.
           combo: won ? null : combo,
           fastStreak,
@@ -744,6 +748,7 @@ function guessScaleNote(
       ...state,
       ...common,
       score: state.score + points,
+      lampPoints: state.lampPoints + lampPointsOf(points, state.perks.scoreFactor),
       scaleRun: { ...run, step: run.step + 1, outcomes, points: run.points + points },
     }
   }
@@ -766,6 +771,10 @@ function guessScaleNote(
     ...state,
     ...common,
     score: state.score + points + bonus,
+    lampPoints:
+      state.lampPoints +
+      lampPointsOf(points, state.perks.scoreFactor) +
+      lampPointsOf(bonus, state.perks.scoreFactor),
     scaleRun: null,
     lastScaleRun: outcome,
   }
@@ -783,9 +792,9 @@ function guessScaleNote(
 
 /** Supplément d'un parcours sans faute : Nail Butcher et Eater of Sanity le font monter. */
 function scaleBonusFactor(state: GameState): number {
-  const { scoreFactor } = state.perks
-  if (state.perks.hero === 'nail-butcher') return HERO_RULES.nailButcher.scoreFactor * scoreFactor
-  if (state.perks.hero === 'eater-of-sanity')
-    return HERO_RULES.eaterOfSanity.scoreFactor * scoreFactor
+  const { hero, heroLevel, scoreFactor } = state.perks
+  const rules = heroRulesAt(heroLevel)
+  if (hero === 'nail-butcher') return rules.nailButcher.scoreFactor * scoreFactor
+  if (hero === 'eater-of-sanity') return rules.eaterOfSanity.scoreFactor * scoreFactor
   return scoreFactor
 }

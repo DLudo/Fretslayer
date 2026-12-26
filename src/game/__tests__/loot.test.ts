@@ -7,6 +7,7 @@ import { gameReducer } from '@/game/engine/reducer'
 import { NO_PERKS, type Challenge, type GameState, type Perks } from '@/game/engine/types'
 import { CONSUMABLES, type ConsumableId } from '@/game/items'
 import type { PitchClass } from '@/game/music/notes'
+import { PLAYER_PROFILES, simulateClassicGame } from '@/game/sim/simulate'
 
 import { testState } from './fixtures'
 
@@ -136,6 +137,26 @@ describe('butin', () => {
     expect(lootCandidates(NO_PERKS, false)).toEqual([])
   })
 
+  it('lampes : leur part du score est tenue à part, triades et parcours de gamme compris', () => {
+    const play = (seed: number, scoreFactor: number) =>
+      // Un niveau du palier 3, où les triades s'ouvrent souvent.
+      simulateClassicGame(PLAYER_PROFILES.good, seed, 60, undefined, {
+        ...NO_PERKS,
+        hero: 'nail-butcher',
+        triadChance: 4,
+        scoreFactor,
+      })
+    const games = Array.from({ length: 12 }, (_, i) => i + 1)
+    expect(games.some((seed) => play(seed, 1).lastScaleRun?.perfect)).toBe(true)
+    for (const seed of games) {
+      const plain = play(seed, 1)
+      const lit = play(seed, ITEM_RULES.lamps.scoreMultiplier)
+      expect(plain.lampPoints).toBe(0)
+      expect(lit.score).toBeGreaterThan(plain.score * 4)
+      expect(lit.score - lit.lampPoints).toBe(plain.score)
+    }
+  })
+
   it('s’applique dès la note trouvée, sans passer par l’inventaire', () => {
     const partition = [{ stringIndex: 0, fret: 3 }]
     const loot = { pool: CONSUMABLES.map((item) => item.id), partition, revealMs: 5000 }
@@ -151,6 +172,7 @@ describe('butin', () => {
     const lamps = hit('lamps')
     expect(lamps.lastResult?.loot).toBe('lamps')
     expect(lamps.perks.scoreFactor).toBe(ITEM_RULES.lamps.scoreMultiplier)
+    expect(lamps.lampPoints).toBe(0)
     expect(hit('partition').perks.partition).toEqual(partition)
     expect(hit('pick').perks.revive).toBe(true)
     expect(hit('beer').perks.triadChance).toBe(ITEM_RULES.beer.triadChanceMultiplier)

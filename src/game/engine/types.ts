@@ -262,6 +262,8 @@ export interface Perks {
   lootBonus: number
   /** Héros choisi dans l'inventaire (voir `HERO_RULES`) ; `none` sans héros. */
   hero: HeroId
+  /** Niveau du héros au départ de la partie : il règle la force de son pouvoir (`heroRulesAt`). */
+  heroLevel: number
   /**
    * Cases visées par le héros : plus fréquentes (Nightmares Bearer), ou seules
    * tirées (Mentor of Satan) ; vide sinon.
@@ -303,6 +305,7 @@ export const NO_PERKS: Perks = {
   extraLives: 0,
   lootBonus: 0,
   hero: 'none',
+  heroLevel: 1,
   heroFocus: [],
   ringMs: null,
   loot: NO_LOOT,
@@ -344,6 +347,8 @@ export interface GameState {
   echoHeld: boolean
   /** Score de la partie. */
   score: number
+  /** Part du score due aux lampes tombées en butin (voir `lampPointsOf`). */
+  lampPoints: number
   /** Bonnes réponses rapides consécutives hors combo (le combo se déclenche à `COMBO_RULES.triggerCount`). */
   fastStreak: number
   /** Combo en cours, ou `null`. */

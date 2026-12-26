@@ -153,6 +153,12 @@
   --inventory-card-edge: oklch(0.92 0 0 / 50%);
   --inventory-button-sheen: oklch(1 0 0 / 29%);
   --inventory-button-sheen-strong: oklch(1 0 0 / 42%);
+  /* Grande carte du héros : voile clair, métal rayé (intensité), violet qui
+     monte du bas et halo derrière le portrait */
+  --inventory-hero-veil: oklch(1 0 0 / 5%);
+  --inventory-hero-sheen: 0.08;
+  --inventory-hero-rise: oklch(0.575 0.288 311.8);
+  --inventory-hero-halo: oklch(0.438 0.211 313.3);
   /* Éclat doré d'un achat : l'or des pièces, cœur blanc d'or */
   --inventory-burst: var(--coin);
   --inventory-burst-core: var(--coin-shine);

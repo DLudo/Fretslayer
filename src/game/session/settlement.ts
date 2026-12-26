@@ -3,6 +3,7 @@ import type { CoinGains } from '@/game/coins/reward'
 import { GUARDIAN_RULES } from '@/game/config'
 import { rateGame } from '@/game/engine/rating'
 import type { GameState } from '@/game/engine/types'
+import type { HeroId, XpGains } from '@/game/heroes'
 import { endScore } from '@/game/items'
 import { coinShareOf, WORLD, worldOfLevel, type World } from '@/game/levels/levels'
 import { bossBeaten, rememberBossWin, type Progress } from '@/game/progress'
@@ -51,6 +52,33 @@ export function classicCoinGains(
 }
 
 /**
+ * Score dont se tire l'XP du héros : celui de fin, pénalité du médiator neuf
+ * acheté déduite, mais sans les lampes, qu'elles viennent de la réserve
+ * (`scoreBoost`) ou du butin (`lampPoints`). Elles ne paient que des pièces.
+ */
+function xpScore(
+  state: Pick<GameState, 'score' | 'lampPoints' | 'revived'>,
+  outcomes: Parameters<typeof endScore>[1],
+  scoreBoost: number,
+): Pick<XpGains, 'score' | 'withoutLamps'> {
+  const { score, lampPoints, revived } = state
+  const { total } = endScore({ score: score - lampPoints, revived }, outcomes)
+  const lit = total !== endScore(state, outcomes, scoreBoost).total
+  return { score: total, ...(lit ? { withoutLamps: true as const } : {}) }
+}
+
+/**
+ * XP d'une partie classique, victoire ou non : son score de fin, sans les
+ * lampes (voir `xpScore`), au héros qui l'a jouée.
+ */
+export function classicXpGains(
+  state: GameState,
+  { scoreBoost }: Pick<ClassicTerms, 'scoreBoost'>,
+): XpGains {
+  return { hero: state.perks.hero, ...xpScore(state, state.results, scoreBoost) }
+}
+
+/**
  * Étoiles qu'une partie gagnée inscrit dans la progression du monde ; `null`
  * pour une défaite ou une partie hors du monde, qui n'en retient aucune.
  */
@@ -87,6 +115,14 @@ export function bossCoinGains(
     share: challenge ? 1 : coinShareOf(world ?? WORLD),
     claimed: state.phase === 'won' && !firstWin,
   }
+}
+
+/** XP d'un combat, gagné ou perdu : son score de fin, sans les lampes, au héros choisi à son départ. */
+export function bossXpGains(
+  state: BossState,
+  { scoreBoost, hero }: Pick<BossTerms, 'scoreBoost'> & { hero: HeroId },
+): XpGains {
+  return { hero, ...xpScore(state, state.hits, scoreBoost) }
 }
 
 /** Étoiles d'un combat gagné ; `null` sans victoire. */

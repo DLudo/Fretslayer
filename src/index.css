@@ -338,6 +338,77 @@
   opacity: 1;
 }
 
+/*
+ * Grande carte du héros (`HeroCard`), d'après la maquette « Inventaire ·
+ * Ordinateur » : un métal rayé sous un voile clair, un halo violet derrière le
+ * portrait et, par-dessus, un violet qui monte du coin bas gauche. Un héros
+ * encore verrouillé (`data-locked`) n'a pas de violet.
+ */
+.inventory-hero-card {
+  background: var(--inventory-hero-veil);
+}
+.inventory-hero-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./assets/inventory/carte-heros.webp') 50% 50% / cover no-repeat;
+  opacity: var(--inventory-hero-sheen);
+}
+.inventory-hero-halo {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--inventory-hero-halo) 34%, transparent) 25%,
+    color-mix(in oklab, var(--inventory-hero-halo) 17%, transparent) 58%,
+    transparent
+  );
+}
+.inventory-hero-rise {
+  background: linear-gradient(
+    11.35deg,
+    color-mix(in oklab, var(--inventory-hero-rise) 45%, transparent),
+    color-mix(in oklab, var(--inventory-hero-rise) 22%, transparent) 18.8%,
+    transparent 60.6%
+  );
+}
+/* Le portrait se floute vers le bas, sous le niveau : deux fois la même image,
+   nette en haut, floue en bas, fondues l'une dans l'autre. */
+.inventory-hero-portrait > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.inventory-hero-portrait > img:first-child {
+  filter: blur(6px);
+  mask-image: linear-gradient(transparent 60%, black 74%);
+}
+.inventory-hero-portrait > img:last-child {
+  mask-image: linear-gradient(black 68%, transparent 86%);
+}
+
+/*
+ * Carte d'un nouveau niveau (`HeroLevelUpModal`) : l'habillage de la carte du
+ * héros dans la maquette de l'inventaire, un fond sombre où monte du bas la
+ * lueur violette des boss. Le portrait s'y fond par le bas.
+ */
+.hero-level-card {
+  background:
+    radial-gradient(
+      ellipse 95% 70% at 50% 100%,
+      color-mix(in oklab, var(--boss-violet-glow) 60%, transparent),
+      transparent
+    ),
+    var(--card);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--boss-violet) 55%, transparent),
+    0 0 40px -8px var(--boss-violet-glow);
+}
+.hero-level-portrait {
+  mask-image: linear-gradient(black 45%, transparent 78%);
+}
+
 /* Bouton d'achat : un reflet blanc en biais, plus vif au survol et à la confirmation. */
 .inventory-button {
   background-image: linear-gradient(
