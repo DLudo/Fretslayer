@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { readWallet, resetWallet } from '@/game/coins'
 import { ITEM_RULES, LOOT_RULES } from '@/game/config'
-import { lootCandidates, lootSpawned, planLoot, rollLoot } from '@/game/engine/loot'
+import { lootCandidates, lootCap, lootSpawned, planLoot, rollLoot } from '@/game/engine/loot'
 import { gameReducer } from '@/game/engine/reducer'
 import { NO_PERKS, type Challenge, type GameState, type Perks } from '@/game/engine/types'
 import { CONSUMABLES, type ConsumableId } from '@/game/items'
@@ -45,6 +45,59 @@ describe('butin', () => {
     expect(planLoot({ durationMs: 600_000, targetCount: 80 }, () => 0.999)).toHaveLength(
       LOOT_RULES.maxPerGame,
     )
+  })
+
+  describe('DI Box', () => {
+    const bonus = ITEM_RULES.dibox.lootBonus
+    const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+    /** Nombre moyen de consommables prévus sur de nombreuses parties. */
+    const average = (level: Parameters<typeof planLoot>[0], share: number) => {
+      const random = seeded(7)
+      const games = 20_000
+      let total = 0
+      for (let i = 0; i < games; i++) total += planLoot(level, random, share).length
+      return total / games
+    }
+
+    it('fait croiser 20 % de consommables en plus, partie longue ou courte', () => {
+      expect(bonus).toBe(0.2)
+      const minute = { durationMs: 60_000, targetCount: 22 }
+      const long = { durationMs: 600_000, targetCount: 80 }
+      for (const level of [TWO_MINUTES, minute, long]) {
+        expect(average(level, bonus) / average(level, 0)).toBeCloseTo(1 + bonus, 1)
+      }
+    })
+
+    it('garde des places croissantes, avant la dernière note, sous le plafond relevé', () => {
+      const random = seeded(11)
+      expect(lootCap()).toBe(LOOT_RULES.maxPerGame)
+      expect(lootCap(bonus)).toBe(LOOT_RULES.maxPerGame + 1)
+      let most = 0
+      for (let i = 0; i < 500; i++) {
+        const plan = planLoot(TWO_MINUTES, random, bonus)
+        most = Math.max(most, plan.length)
+        expect(plan.length).toBeGreaterThanOrEqual(LOOT_RULES.perTwoMinutes.min)
+        expect([...plan].sort((a, b) => a - b)).toEqual(plan)
+        expect(Math.max(...plan)).toBeLessThan(TWO_MINUTES.targetCount - 1)
+      }
+      expect(most).toBe(lootCap(bonus))
+      // Une partie trop courte ne loge pas plus de butin qu'elle n'a de notes.
+      expect(planLoot({ durationMs: 120_000, targetCount: 3 }, () => 0.999, bonus)).toHaveLength(2)
+    })
+
+    it('livre aussi le consommable en plus, que le plafond ordinaire retiendrait', () => {
+      const plan = [0, 1, 2, 3, 4]
+      const spawned = LOOT_RULES.maxPerGame
+      expect(rollLoot(plan, spawned, 15, ['echo'], () => 0)).toBeNull()
+      expect(rollLoot(plan, spawned, 15, ['echo'], () => 0, bonus)).toBe('echo')
+      expect(rollLoot([...plan, 5], spawned + 1, 15, ['echo'], () => 0, bonus)).toBeNull()
+    })
+
+    it('sans elle, le plan ne consomme pas un tirage de plus', () => {
+      let draws = 0
+      const plan = planLoot(TWO_MINUTES, () => (draws++, 0.5))
+      expect(draws).toBe(1 + plan.length)
+    })
   })
 
   it('livre le consommable suivant du plan quand il est dû, parmi les candidats', () => {

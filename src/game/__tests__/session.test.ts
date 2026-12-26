@@ -261,6 +261,16 @@ describe('séance de jeu : préparation d’une partie classique', () => {
     )
   })
 
+  it('la DI Box suit la partie classique comme le combat ; sans consommables, rien ne tombe', () => {
+    const inventory = inventoryWith({ upgrades: ['dibox'] })
+    const bonus = ITEM_RULES.dibox.lootBonus
+    expect(classic().perks.lootBonus).toBe(0)
+    expect(classic({ inventory }).perks.lootBonus).toBe(bonus)
+    expect(boss().loadout.lootBonus).toBe(0)
+    expect(boss({ inventory }).loadout.lootBonus).toBe(bonus)
+    expect(classic({ inventory, consumables: false }).perks.loot).toEqual(NO_LOOT)
+  })
+
   it('points faibles et angles morts visent les cases fragiles, en part ou en nombre', () => {
     expect(classic().perks.focus).toEqual([])
     const shared = classic({ level: sharedFocus.level })

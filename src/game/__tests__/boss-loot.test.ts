@@ -94,6 +94,29 @@ describe('butin du boss : plan', () => {
     }
   })
 
+  it('DI Box : 20 % de consommables en plus, tous différents, aux mêmes places permises', () => {
+    const bonus = ITEM_RULES.dibox.lootBonus
+    const average = (share: number) => {
+      const random = seeded(5)
+      const fights = 20_000
+      let total = 0
+      for (let i = 0; i < fights; i++) {
+        total += planBossLoot(BOSS_RULES, ALL, random, share).length
+      }
+      return total / fights
+    }
+    expect(average(bonus) / average(0)).toBeCloseTo(1 + bonus, 1)
+    for (let seed = 1; seed <= 300; seed++) {
+      const drops = planBossLoot(BOSS_RULES, ALL, seeded(seed), bonus)
+      expect(new Set(drops.map((d) => d.id)).size).toBe(drops.length)
+      for (const drop of drops) {
+        expect(drop.at).toBeGreaterThanOrEqual(1)
+        expect(drop.at).toBeLessThan(BOSS_RULES.bossLife - 1)
+      }
+    }
+    expect(planBossLoot(BOSS_RULES, [], seeded(1), bonus)).toEqual([])
+  })
+
   it('sans candidat, ne tire rien, et ne consomme pas le hasard', () => {
     let draws = 0
     expect(planBossLoot(BOSS_RULES, [], () => (draws++, 0.5))).toEqual([])

@@ -24,7 +24,7 @@ const SHELVES = [
   {
     value: 'upgrades',
     title: 'Améliorations',
-    note: 'Achetées une fois, elles agissent sur toutes tes parties classiques (le boss n’a pas de jauge de combo).',
+    note: 'Achetées une fois, elles agissent sur toutes tes parties classiques. Contre le boss, seuls servent le double humbucker et la DI Box.',
   },
   {
     value: 'heroes',

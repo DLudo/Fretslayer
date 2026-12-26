@@ -6,7 +6,7 @@ import { hasUpgrade } from './inventory'
 /**
  * Bonus que les améliorations permanentes du joueur apportent à une partie
  * classique : l'ampli le plus puissant installé (le 100 W remplace le 50 W),
- * le tuner, et la Passion (une vie de plus).
+ * le tuner, la Passion (une vie de plus) et la DI Box (plus de butin).
  */
 export function perksFor(inventory: Inventory): Perks {
   const comboBonusMs = hasUpgrade(inventory, 'amp100')
@@ -19,7 +19,16 @@ export function perksFor(inventory: Inventory): Perks {
     comboBonusMs,
     tuner: hasUpgrade(inventory, 'tuner'),
     extraLives: hasUpgrade(inventory, 'passion') ? ITEM_RULES.passion.lives : 0,
+    lootBonus: lootBonusFor(inventory),
   }
+}
+
+/**
+ * DI Box : part de consommables en plus à croiser en butin, en partie classique
+ * comme contre le boss (voir `planLoot`) ; 0 sans elle.
+ */
+export function lootBonusFor(inventory: Inventory): number {
+  return hasUpgrade(inventory, 'dibox') ? ITEM_RULES.dibox.lootBonus : 0
 }
 
 /**
